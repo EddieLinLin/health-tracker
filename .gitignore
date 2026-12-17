@@ -1,0 +1,4 @@
+# Never commit personal data or private keys
+*.sql
+!supabase/schema.sql
+.env

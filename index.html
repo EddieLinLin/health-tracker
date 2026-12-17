@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Health tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#b8f5d0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tracker">
+<meta name="claude:search" content="A phone-friendly personal daily health log where each signed-in person keeps their own private entries, for entering body weight, food intake in kilojoules or Calories, a sleep score and daily steps. It shows the latest weight against a 7-day average, a trend chart and a week-by-week summary table, with a list of recent days to edit. Similar to a weight-loss diary or a cutting and bulking tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#e3e3e3,#262626);--mint:light-dark(#b8f5d0,#0f2a1c);--mintink:light-dark(#0b0b0b,#b8f5d0);--acc:light-dark(#0a7d48,#b8f5d0);--field:light-dark(#f4f4f4,#141414);--down:light-dark(#0a7d48,#8fe8b5);--Cutting:light-dark(#c2410c,#ff9a62);--Bulking:light-dark(#1d4ed8,#8ab4ff);--Maintenance:light-dark(#0a7d48,#8fe8b5);--Deload:light-dark(#7c3aed,#c4a5ff);--up:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.05;margin:0}
+h2{font-size:22px;margin-bottom:12px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+section{padding:22px 0;border-bottom:1px solid var(--line)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+body.out section:not(#auth),body.out #acct{display:none}#auth{display:none;border:0}body.out #auth{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#auth .card{max-width:420px;margin:0 auto;padding:40px 16px}
+#auth h1{font-size:clamp(32px,9vw,44px);margin:0 0 6px}
+#auth p{color:var(--mute);margin:0 0 20px}
+#auth form{display:grid;gap:12px}
+#auth .alt{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
+#auth .alt button{background:none;border:0;padding:10px 0;color:var(--acc);font-weight:600;font-size:14px;cursor:pointer}
+#authMsg{font-size:14px;min-height:1.4em}
+#auth .band{background:var(--mint);height:10px}
+</style>
+<section id="auth"><div class="band"></div><div class="card">
+  <h1 id="authTitle">Health tracker</h1>
+  <p id="authLead">Sign in with your first name and PIN.</p>
+  <form id="authForm" autocomplete="off">
+    <label>First name<input id="aName" type="text" autocomplete="given-name" autocapitalize="words" maxlength="40" required></label>
+    <label>4-digit PIN<input id="aPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label>
+    <label id="pin2Row" hidden>Confirm PIN<input id="aPin2" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off"></label>
+    <div id="authMsg" role="status"></div>
+    <button class="save" id="authBtn" type="submit">Sign in</button>
+    <div class="alt"><button type="button" id="toggleMode">Create new user</button></div>
+  </form>
+</div></section>
+
+<style>
+#hero{background:var(--mint);color:var(--mintink);padding:20px 0 22px;border:0}
+#hero.ok{background:light-dark(#c9f2d6,#123a22);color:var(--ink)}#hero.warn{background:light-dark(#fbefb0,#3a3210);color:var(--ink)}#hero.bad{background:light-dark(#fbd0cc,#3d1512);color:var(--ink)}
+#acct{font-size:13px;margin-top:6px;opacity:.75}#acct button{background:none;border:0;padding:8px 0;color:inherit;text-decoration:underline;font-size:13px;cursor:pointer}
+#verdict{font:700 17px/1.3 "Space Grotesk",sans-serif;margin-top:12px}#verdict:empty{display:none}
+#who{font:700 clamp(26px,7vw,36px)/1.1 "Space Grotesk",sans-serif;margin:0 0 6px}
+#hero h1{font-size:15px;font-family:Inter,sans-serif;font-weight:600;opacity:.75}
+.stats{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin-top:10px;align-items:end}
+.stat b{display:block;font:700 clamp(30px,9vw,48px)/1 "Space Grotesk",sans-serif}
+.stat:not(:first-child) b{font-size:clamp(20px,5.5vw,28px)}
+.stat span{font-size:13px;opacity:.8}
+#status{font-size:13px;margin-top:10px;opacity:.75;min-height:1.4em}
+</style>
+<section id="hero"><div class="wrap">
+  <div id="who">Health tracker</div>
+  <h1 id="phaseLine">Loading your log…</h1>
+  <div class="stats">
+    <div class="stat"><b id="sAvg">–</b><span>7-day avg (kg)</span></div>
+    <div class="stat"><b id="sDelta">–</b><span>vs prior week</span></div>
+    <div class="stat"><b id="sKj">–</b><span>avg <span class="uL">kJ</span> / day</span></div>
+  </div>
+  <div id="verdict"></div>
+  <div id="status"></div>
+  <div id="acct"><span id="acctEmail"></span> · <button type="button" id="signOut">Sign out</button></div>
+</div></section>
+
+<style>
+form{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:560px){.row{grid-template-columns:repeat(4,minmax(0,1fr))}}
+label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--field)}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
+.fl{display:grid;gap:4px}.lh label{display:block;white-space:nowrap}.lh{display:flex;align-items:center;justify-content:space-between;gap:6px;height:20px}
+.sw{display:inline-flex;align-items:center;justify-content:flex-end;min-width:44px;min-height:40px;margin:-10px -4px -10px 0;padding:0 4px;border:0;background:none;cursor:pointer}
+.sw .tr{position:relative;width:34px;height:20px;border-radius:10px;background:light-dark(#cfcfcf,#3a3a3a);transition:background .18s}
+.sw .tr::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .18s}
+.sw[aria-checked=true] .tr{background:var(--acc)}.sw[aria-checked=true] .tr::after{transform:translateX(14px);background:light-dark(#fff,#000)}
+textarea{min-height:48px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
+.save{min-height:52px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px}
+.save:disabled{opacity:.5}
+#editNote{font-size:13px;color:var(--mute);min-height:1.2em}
+</style>
+<section id="entry"><div class="wrap">
+  <h2>Log a day</h2>
+  <form id="f" autocomplete="off">
+    <div class="two">
+      <label>Date<input type="date" id="fDate" required></label>
+      <label>Phase<select id="fPhase"><option>Cutting</option><option>Maintenance</option><option>Bulking</option><option>Deload</option></select></label>
+    </div>
+    <div class="row">
+      <label>Weight (kg)<input id="fW" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="72.0"></label>
+      <div class="fl"><div class="lh"><label for="fKj">Intake (<span class="uL">kJ</span>)</label><button type="button" class="sw" id="unitSw" role="switch" aria-checked="false" aria-label="Show intake in Calories"><span class="tr"></span></button></div><input id="fKj" type="number" inputmode="numeric" step="1" min="0" max="40000" placeholder="8000"></div>
+      <label>Sleep score<input id="fS" type="number" inputmode="numeric" step="1" min="0" max="100" placeholder="80"></label>
+      <label>Steps<input id="fSt" type="number" inputmode="numeric" step="1" min="0" max="200000" placeholder="10000"></label>
+    </div>
+    <label>Comment<textarea id="fNote" rows="1" placeholder="Optional"></textarea></label>
+    <div id="editNote"></div>
+    <button class="save" id="saveBtn" type="submit">Save</button>
+  </form>
+</div></section>
+
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:none;font-size:14px;font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs .sp{flex:1}
+#chart{width:100%;height:230px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.zoom{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--mute)}.zoom span{flex:1}
+.zoom button{min-width:44px;min-height:40px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:none;font-weight:600;font-size:15px}
+#chart text{font-size:11px;fill:var(--mute);font-family:Inter,sans-serif}
+.legend{font-size:13px;color:var(--mute);margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px}.legend i{display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+</style>
+<section id="trend"><div class="wrap">
+  <h2>Trend</h2>
+  <div class="tabs" id="metricTabs">
+    <button data-m="weight" aria-pressed="true">Weight</button>
+    <button data-m="kj" aria-pressed="false" class="uL">kJ</button>
+    <button data-m="sleep" aria-pressed="false">Sleep</button>
+    <button data-m="steps" aria-pressed="false">Steps</button>
+    <span class="sp"></span>
+    <button data-r="30" aria-pressed="false">30d</button>
+    <button data-r="90" aria-pressed="true">90d</button>
+    <button data-r="0" aria-pressed="false">All</button>
+  </div>
+  <svg id="chart" role="img" aria-label="Trend chart"></svg>
+  <div class="zoom"><span>Pinch or scroll to zoom, drag to move</span><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zReset" hidden>Reset</button></div>
+  <div class="legend" id="legend"></div>
+</div></section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--mute);font-weight:600}
+td.ok{color:light-dark(#0a7d48,#8fe8b5)}td.warn{color:light-dark(#a15c00,#f5c84c)}td.bad{color:light-dark(#b3261e,#ff8a80)}td.ok,td.warn,td.bad{font-weight:600}
+.wkey{font-size:13px;color:var(--mute);margin:-4px 0 10px}
+</style>
+<section id="weeks"><div class="wrap">
+  <h2>Weekly averages</h2>
+  <p class="wkey">The ▲ ▼ column is coloured by the change from the week before, judged against that week's phase. Same rules as the Sunday rows below.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Week of</th><th>Weight</th><th>▲ ▼</th><th class="uL">kJ</th><th>Sleep</th><th>Steps</th></tr></thead>
+    <tbody id="weekBody"></tbody>
+  </table></div>
+</div></section>
+
+<style>
+#days{border:0;padding-bottom:40px}
+.day{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;text-align:left;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:none;min-height:56px}
+.day:hover{background:var(--field)}
+.day.sun{background:var(--field)}.day.sun .v,.day.sun .n{color:inherit;opacity:.85}.day.sun .v b{color:inherit}
+.day.ok{background:light-dark(#c9f2d6,#123a22)}.day.warn{background:light-dark(#fbefb0,#3a3210)}.day.bad{background:light-dark(#fbd0cc,#3d1512)}
+.day .wk{grid-column:2/4;font-size:13px;font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin:-4px 0 10px}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.rules{font-size:13px;color:var(--mute);margin:0 0 10px}.rules summary{cursor:pointer;min-height:32px}
+.day .d{font-weight:600;font-size:14px;width:4.8em}
+.day .v{font-size:14px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap}
+.day .v b{color:var(--ink);font-weight:600}
+.day .n{grid-column:2/4;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day .e{font-size:13px;color:var(--acc);font-weight:600}
+#more{margin-top:12px;min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:10px;background:none;font-weight:600}
+</style>
+<section id="days"><div class="wrap">
+  <h2>Recent days</h2>
+  <div class="key"><span><i style="background:light-dark(#c9f2d6,#123a22)"></i>On track</span><span><i style="background:light-dark(#fbefb0,#3a3210)"></i>Close</span><span><i style="background:light-dark(#fbd0cc,#3d1512)"></i>Off track</span><span>Sundays: 7-day avg vs the week before</span></div>
+  <details class="rules"><summary>How each phase is judged</summary>
+    <p>Change in 7-day average weight, as % of body weight per week.<br>
+    Cutting: green losing 0.25–1%, yellow losing under 0.25% or over 1%, red gaining.<br>
+    Bulking: green gaining 0.1–0.5%, yellow gaining under 0.1% or over 0.5%, red losing.<br>
+    Maintenance and Deload: green within ±0.25%, yellow within ±0.5%, red beyond.</p>
+  </details>
+  <div id="dayList"></div>
+  <button id="more" type="button" hidden>Show more</button>
+</div></section>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmtD=s=>parse(s).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
+const fmtS=s=>parse(s).toLocaleDateString('en-AU',{day:'numeric',month:'short'});
+const avg=a=>{a=a.filter(v=>typeof v==='number');return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+const f1=v=>v==null?'–':v.toFixed(1), f0=v=>v==null?'–':Math.round(v).toLocaleString('en-AU');
+
+const PH=['Cutting','Maintenance','Bulking','Deload'];
+const KC=4.184;let unit='kj';try{if(localStorage.getItem('intakeUnit')==='cal')unit='cal'}catch(e){}
+let filledKj={shown:'',kj:null};
+const toU=v=>v==null?null:unit==='cal'?v/KC:v;
+const uL=()=>unit==='cal'?'Cal':'kJ';
+function applyUnit(){document.querySelectorAll('.uL').forEach(e=>e.textContent=uL());$('unitSw').setAttribute('aria-checked',unit==='cal');const f=$('fKj');f.placeholder=unit==='cal'?'1900':'8000';f.max=unit==='cal'?'10000':'40000'}
+let days=new Map(), db=null, metric='weight', range=90, shown=14;
+
+function setStatus(t){$('status').textContent=t}
+
+function rows(){return[...days.values()].sort((a,b)=>a.date<b.date?-1:1)}
+
+function rolling(list,key,endIso){
+  const end=parse(endIso),start=iso(addDays(end,-6));
+  return avg(list.filter(r=>r.date>=start&&r.date<=endIso).map(r=>r[key]));
+}
+
+function render(){
+  const list=rows();
+  if(!list.length){$('phaseLine').textContent='No entries yet — log your first day below';['sAvg','sDelta','sKj'].forEach(i=>$(i).textContent='–');$('verdict').textContent='';$('hero').classList.remove('ok','warn','bad');$('weekBody').innerHTML='';$('dayList').innerHTML='';$('more').hidden=true;draw();return}
+  const today=iso(new Date());
+  const last=list[list.length-1];
+  const lastW=[...list].reverse().find(r=>typeof r.weight==='number');
+  const ref=lastW?lastW.date:today;
+  const a=rolling(list,'weight',ref), p=rolling(list,'weight',iso(addDays(parse(ref),-7)));
+  $('sAvg').textContent=f1(a);
+  const d=a!=null&&p!=null?a-p:null;
+  $('sDelta').textContent=d==null?'–':(d>0?'+':d<0?'−':'')+Math.abs(d).toFixed(1);
+  $('sKj').textContent=f0(toU(rolling(list,'kj',ref)));
+  const phase=[...list].reverse().find(r=>r.phase)?.phase||'';
+  const phm={};let pc='';for(const r of list){if(r.phase)pc=r.phase;phm[r.date]=pc}
+  const wc=lastW?weekCheck(list,phm,ref,phase):null;
+  $('hero').classList.remove('ok','warn','bad');if(wc)$('hero').classList.add(wc.c);
+  $('verdict').textContent=wc?wc.txt.replace(/^Week/,'This week'):'';
+  $('phaseLine').textContent=(phase?phase+' · ':'')+(lastW?'last weigh-in '+lastW.weight.toFixed(1)+' kg on '+fmtS(lastW.date):'');
+  if(!editing && phase) $('fPhase').value=phase;
+  renderWeeks(list); renderDays(list); draw();
+}
+
+function renderWeeks(list){
+  const wk=new Map();
+  for(const r of list){const dt=parse(r.date);const mon=addDays(dt,-((dt.getDay()+6)%7));const k=iso(mon);(wk.get(k)||wk.set(k,[]).get(k)).push(r)}
+  const keys=[...wk.keys()].sort();
+  const out=[];let prev=null;
+  const stats=keys.map(k=>{const a=wk.get(k);return{k,w:avg(a.map(r=>r.weight)),kj:avg(a.map(r=>r.kj)),s:avg(a.map(r=>r.sleep)),st:avg(a.map(r=>r.steps))}});
+  const ph={};let cur='';for(const r of list){if(r.phase)cur=r.phase;ph[r.date]=cur}
+  stats.forEach((s,i)=>{const pr=stats[i-1];const adj=pr&&iso(addDays(parse(pr.k),7))===s.k;s.d=adj&&s.w!=null&&pr.w!=null?s.w-pr.w:null;const days=wk.get(s.k);s.p=ph[days[days.length-1].date]||'';s.c=s.d==null?'':judge(s.d/pr.w*100,s.p)});
+  $('weekBody').innerHTML=stats.slice(-10).reverse().map(s=>`<tr><td>${esc(fmtS(s.k))}</td><td>${f1(s.w)}</td><td class="${s.c}" title="${esc(s.p)}">${s.d==null?'–':(s.d>0?'+':s.d<0?'−':'')+Math.abs(s.d).toFixed(1)}</td><td>${f0(toU(s.kj))}</td><td>${f0(s.s)}</td><td>${f0(s.st)}</td></tr>`).join('');
+}
+
+function judge(pct,p){
+  if(p==='Cutting')return pct>0?'bad':(pct<=-0.25&&pct>=-1)?'ok':'warn';
+  if(p==='Bulking')return pct<0?'bad':(pct>=0.1&&pct<=0.5)?'ok':'warn';
+  return Math.abs(pct)<=0.25?'ok':Math.abs(pct)<=0.5?'warn':'bad';
+}
+function weekCheck(all,ph,date,phase){
+  const a=rolling(all,'weight',date),b=rolling(all,'weight',iso(addDays(parse(date),-7)));
+  if(a==null||b==null)return null;
+  const kg=a-b,pct=kg/b*100,p=phase||ph[date]||'';
+  const c=judge(pct,p);
+  const word={ok:'on track',warn:'close',bad:'off track'}[c];
+  const sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v);
+  return{c,txt:`Week ${sg(+kg.toFixed(2))} kg (${sg(+pct.toFixed(2))}%) · ${p||'no phase'} ${word}`};
+}
+function renderDays(list){
+  const r=[...list].reverse();
+  const ph={};let cur='';for(const x of list){if(x.phase)cur=x.phase;ph[x.date]=cur}
+  $('dayList').innerHTML=r.slice(0,shown).map(x=>{
+    const sun=parse(x.date).getDay()===0,w=sun?weekCheck(list,ph,x.date):null;
+    return `<button class="day${sun?' sun':''}${w?' '+w.c:''}" type="button" data-d="${esc(x.date)}"><span class="d">${esc(fmtD(x.date))}</span><span class="v"><span><b>${x.weight!=null?esc(x.weight.toFixed(1)):'–'}</b> kg</span><span><b>${x.kj!=null?esc(f0(toU(x.kj))):'–'}</b> ${uL()}</span><span>sleep <b>${x.sleep!=null?esc(x.sleep):'–'}</b></span>${x.steps!=null?`<span><b>${esc(f0(x.steps))}</b> steps</span>`:''}</span><span class="e">Edit</span>${w?`<span class="wk">${esc(w.txt)}</span>`:''}${x.note?`<span class="n">${esc(x.note)}</span>`:''}</button>`}).join('');
+  $('more').hidden=r.length<=shown;
+}
+
+let zoom=null,geo=null;
+const DAY=864e5;
+function draw(){
+  const svg=$('chart'),W=svg.clientWidth||340,H=230,L=40,R=8,T=10,B=24;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const all=metric==='kj'&&unit==='cal'?rows().map(r=>r.kj!=null?{...r,kj:r.kj/KC}:r):rows();
+  let list=all;
+  if(range){const from=iso(addDays(new Date(),-range));list=list.filter(r=>r.date>=from)}
+  const base=list.filter(r=>typeof r[metric]==='number');
+  $('zReset').hidden=!zoom;
+  if(base.length<2){geo=null;$('legend').textContent='';svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Not enough ${metric==='kj'?'intake':metric} data in this range</text>`;return}
+  const tm=r=>parse(r.date).getTime();
+  const b0=tm(base[0]),b1=Math.max(tm(base[base.length-1]),b0+DAY);
+  if(zoom){const sp=Math.min(zoom.b-zoom.a,b1-b0);let a=Math.max(b0,Math.min(zoom.a,b1-sp));zoom={a,b:a+sp};if(sp>=b1-b0)zoom=null}
+  $('zReset').hidden=!zoom;
+  const t0=zoom?zoom.a:b0,t1=zoom?zoom.b:b1;
+  geo={L,R,W,t0,t1,b0,b1};
+  const ph={};let cur='';for(const r of all){if(r.phase)cur=r.phase;ph[r.date]=cur}
+  let s0=base.findIndex(r=>tm(r)>=t0);if(s0<0)s0=base.length-1;
+  let s1=base.length-1;while(s1>0&&tm(base[s1])>t1)s1--;
+  const vis=base.slice(s0,s1+1),ext=base.slice(Math.max(0,s0-1),s1+2);
+  const avgPts=ext.map(r=>({date:r.date,v:rolling(all,metric,r.date),p:ph[r.date]||''}));
+  const vals=vis.map(r=>r[metric]).concat(avgPts.filter(p=>p.v!=null&&tm(p)>=t0&&tm(p)<=t1).map(p=>p.v));
+  let lo=vals.length?Math.min(...vals):0,hi=vals.length?Math.max(...vals):1;
+  const padv=(hi-lo)*.1||(metric==='weight'?.5:1);lo-=padv;hi+=padv;
+  const x=s=>L+(parse(s).getTime()-t0)/(t1-t0)*(W-L-R);
+  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const grid=[];
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;grid.push(`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${metric==='weight'?v.toFixed(1):Math.round(v)}</text>`)}
+  const xl=[];
+  for(let i=0;i<4;i++){const d=new Date(t0+(t1-t0)*i/3);xl.push(`<text x="${L+(W-L-R)*i/3}" y="${H-6}" text-anchor="${i===0?'start':i===3?'end':'middle'}">${esc(fmtS(iso(d)))}</text>`)}
+  const big=(t1-t0)/DAY<45;
+  const dots=vis.map(r=>`<circle cx="${x(r.date)}" cy="${y(r[metric])}" r="${big?3.4:2.6}" fill="var(--mute)" opacity=".45"/>`).join('');
+  const ap=avgPts.filter(p=>p.v!=null),segs=[];
+  ap.forEach((p,i)=>{const xy=x(p.date).toFixed(1)+' '+y(p.v).toFixed(1);const s=segs[segs.length-1];if(s&&s.p===p.p)s.d+='L'+xy;else{const prev=ap[i-1];segs.push({p:p.p,d:'M'+(prev?x(prev.date).toFixed(1)+' '+y(prev.v).toFixed(1)+'L':'')+xy})}});
+  const byPhase=metric==='weight';
+  const col=p=>!byPhase?'var(--acc)':PH.includes(p)?`var(--${p})`:'var(--mute)';
+  svg.innerHTML=`<defs><clipPath id="clip"><rect x="${L}" y="0" width="${W-L-R}" height="${H}"/></clipPath></defs>`+grid.join('')+xl.join('')+`<g clip-path="url(#clip)">`+dots+segs.map(s=>`<path d="${s.d}" fill="none" stroke="${col(s.p)}" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>`).join('')+`</g>`;
+  const seen=byPhase?PH.filter(p=>segs.some(s=>s.p===p)):[];
+  $('legend').innerHTML=seen.map(p=>`<span><i style="background:${col(p)}"></i>${esc(p)}</span>`).join('')+(byPhase?'':`<span><i style="background:var(--acc)"></i></span>`)+'<span>7-day average · dots are daily entries</span>';
+}
+function zoomBy(f,c){
+  if(!geo)return;
+  const{t0,t1,b0,b1}=geo;
+  if(c==null)c=(t0+t1)/2;
+  let sp=Math.max(5*DAY,(t1-t0)*f);
+  if(sp>=b1-b0){zoom=null;draw();return}
+  const a=c-(c-t0)*(sp/(t1-t0));
+  zoom={a,b:a+sp};draw();
+}
+function panBy(dt){if(!zoom)return;zoom={a:zoom.a+dt,b:zoom.b+dt};draw()}
+function tAt(clientX){const svg=$('chart'),r=svg.getBoundingClientRect(),{L,R,W,t0,t1}=geo;return t0+Math.min(1,Math.max(0,(clientX-r.left-L)/(W-L-R)))*(t1-t0)}
+
+let editing=null;
+function fill(date){
+  const r=days.get(date)||{};
+  $('fDate').value=date;
+  $('fW').value=r.weight??'';$('fKj').value=r.kj!=null?Math.round(toU(r.kj)):'';filledKj={shown:$('fKj').value,kj:r.kj};$('fS').value=r.sleep??'';$('fSt').value=r.steps??'';$('fNote').value=r.note??'';
+  if(r.phase)$('fPhase').value=r.phase;
+  editing=days.has(date)?date:null;
+  $('editNote').textContent=editing?'Editing '+fmtD(date)+' — saving will update this day.':'';
+}
+
+$('fDate').addEventListener('change',e=>{if(e.target.value)fill(e.target.value)});
+
+$('dayList').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;fill(b.dataset.d);$('entry').scrollIntoView({behavior:'smooth'});$('fW').focus({preventScroll:true})});
+$('more').addEventListener('click',()=>{shown+=21;renderDays(rows())});
+
+document.querySelectorAll('#metricTabs button').forEach(b=>b.addEventListener('click',()=>{
+  if(b.dataset.m){metric=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+  else{range=+b.dataset.r;zoom=null;document.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+  draw();
+}));
+new ResizeObserver(()=>draw()).observe($('chart'));
+$('zIn').addEventListener('click',()=>zoomBy(.6));
+$('zOut').addEventListener('click',()=>zoomBy(1/.6));
+$('zReset').addEventListener('click',()=>{zoom=null;draw()});
+{
+  const svg=$('chart'),ptr=new Map();let pinch=null;
+  svg.addEventListener('pointerdown',e=>{if(!geo)return;svg.setPointerCapture(e.pointerId);ptr.set(e.pointerId,e.clientX);if(ptr.size===2){const[a,b]=[...ptr.values()];pinch={d:Math.abs(a-b)||1}}});
+  svg.addEventListener('pointermove',e=>{
+    if(!ptr.has(e.pointerId)||!geo)return;
+    const prev=ptr.get(e.pointerId);ptr.set(e.pointerId,e.clientX);
+    if(ptr.size===2&&pinch){const[a,b]=[...ptr.values()],d=Math.abs(a-b)||1;zoomBy(pinch.d/d,tAt((a+b)/2));pinch.d=d}
+    else if(ptr.size===1&&zoom){panBy(-(e.clientX-prev)*(geo.t1-geo.t0)/(geo.W-geo.L-geo.R))}
+  });
+  const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null};
+  svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+  svg.addEventListener('wheel',e=>{if(!geo)return;e.preventDefault();zoomBy(e.deltaY>0?1.2:1/1.2,tAt(e.clientX))},{passive:false});
+  svg.addEventListener('dblclick',()=>{zoom=null;draw()});
+}
+
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const date=$('fDate').value;if(!date)return;
+  const num=(id,dp)=>{const v=$(id).value.trim();if(v==='')return null;const n=Number(v);return isFinite(n)?(dp?Math.round(n*10)/10:Math.round(n)):null};
+  const doc={date,phase:$('fPhase').value};
+  const kjIn=num('fKj'),kj=kjIn==null?null:($('fKj').value===filledKj.shown&&filledKj.kj!=null)?filledKj.kj:unit==='cal'?Math.round(kjIn*KC):kjIn;
+  const w=num('fW',1),s=num('fS'),st=num('fSt'),note=$('fNote').value.trim();
+  if(w!=null)doc.weight=w;if(kj!=null)doc.kj=kj;if(s!=null)doc.sleep=s;if(st!=null)doc.steps=st;if(note)doc.note=note;
+  if(w==null&&kj==null&&s==null&&st==null&&!note){setStatus('Enter at least one value.');return}
+  if(!sb||!token){setStatus('Can’t save right now — please sign in again.');return}
+  $('saveBtn').disabled=true;setStatus('Saving…');
+  const args={p_token:token,p_date:date,p_phase:doc.phase||null,p_weight:doc.weight??null,p_kj:doc.kj??null,p_sleep:doc.sleep??null,p_steps:doc.steps??null,p_note:doc.note??null};
+  try{const{error}=await sb.rpc('save_entry',args);if(error){if(signedOutErr(error)){keepToken(null);showSignedOut()}throw error}days.set(date,doc);setStatus('Saved '+fmtD(date)+'.');fill(iso(new Date()));render()}
+  catch(err){setStatus('Couldn’t save: '+(err&&err.message||err))}
+  finally{$('saveBtn').disabled=false}
+});
+
+$('unitSw').addEventListener('click',()=>{
+  const f=$('fKj'),v=f.value.trim(),cur=v===''?null:Number(v),same=v===filledKj.shown;
+  const kjNow=cur==null?null:same&&filledKj.kj!=null?filledKj.kj:(unit==='cal'?cur*KC:cur);
+  unit=unit==='cal'?'kj':'cal';try{localStorage.setItem('intakeUnit',unit)}catch(e){}
+  applyUnit();
+  if(kjNow!=null){f.value=Math.round(toU(kjNow));filledKj={shown:f.value,kj:same?filledKj.kj:Math.round(kjNow)}}
+  render();
+});
+applyUnit();
+fill(iso(new Date()));
+
+const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SUPABASE_URL)?window.supabase.createClient(TRACKER_CONFIG.SUPABASE_URL,TRACKER_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false}}):null;
+const TK='trackerToken';
+let token=null,mode='in';
+try{token=localStorage.getItem(TK)}catch(e){}
+const keepToken=t=>{token=t;try{t?localStorage.setItem(TK,t):localStorage.removeItem(TK)}catch(e){}};
+const signedOutErr=e=>/signed_out/.test(e?.message||'');
+function setMode(m){
+  mode=m;
+  $('authTitle').textContent=m==='in'?'Health tracker':'Create your log';
+  $('authLead').textContent=m==='in'?'Sign in with your first name and PIN.':'Pick a 4-digit PIN you’ll remember. Only you can open your log.';
+  $('authBtn').textContent=m==='in'?'Sign in':'Create my log';
+  $('toggleMode').textContent=m==='in'?'Create new user':'Already have a log? Sign in';
+  $('pin2Row').hidden=m==='in';$('aPin2').required=m!=='in';
+  $('authMsg').textContent='';
+}
+$('toggleMode').addEventListener('click',()=>setMode(mode==='in'?'up':'in'));
+$('authForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!sb)return;
+  const name=$('aName').value.trim(),pin=$('aPin').value.trim(),msg=t=>$('authMsg').textContent=t;
+  if(!/^\d{4}$/.test(pin)){msg('Your PIN must be 4 digits.');return}
+  if(mode==='up'&&pin!==$('aPin2').value.trim()){msg('The two PINs don’t match.');return}
+  $('authBtn').disabled=true;msg('…');
+  try{
+    const{data,error}=await sb.rpc(mode==='in'?'sign_in':'create_account',{p_name:name,p_pin:pin});
+    if(error)throw error;
+    if(data.error){msg(data.error);return}
+    keepToken(data.token);msg('');$('aPin').value='';$('aPin2').value='';
+    showSignedIn(data.name);
+  }catch(err){msg('Couldn’t connect. Check your internet and try again.')}
+  finally{$('authBtn').disabled=false}
+});
+$('signOut').addEventListener('click',async()=>{const t=token;keepToken(null);showSignedOut();if(sb&&t)sb.rpc('sign_out',{p_token:t}).then(()=>{},()=>{})});
+
+async function load(){
+  setStatus('Loading…');
+  const{data,error}=await sb.rpc('get_entries',{p_token:token});
+  if(error){if(signedOutErr(error)){keepToken(null);showSignedOut();return}setStatus('Couldn’t load your log: '+error.message);return}
+  days=new Map((data||[]).map(r=>[r.date,r]));render();
+  setStatus(days.size+' days logged');
+}
+function resetView(){days=new Map();editing=null;$('fPhase').value='Cutting';fill(iso(new Date()));render()}
+function showSignedOut(){resetView();document.body.classList.add('out');setMode('in')}
+function showSignedIn(name){
+  resetView();document.body.classList.remove('out');
+  const nm=(name||'').trim().split(/\s+/)[0];
+  $('who').textContent=nm?nm+'’s tracker':'Your tracker';
+  $('acctEmail').textContent='Signed in as '+(name||'you');
+  load();
+}
+if(!sb){document.body.classList.add('out');$('authMsg').textContent='Setup needed: add your Supabase URL and anon key to config.js.';$('authBtn').disabled=true}
+else if(!token){showSignedOut()}
+else{
+  document.body.classList.add('out');$('authMsg').textContent='Signing you in…';
+  sb.rpc('whoami',{p_token:token}).then(({data,error})=>{
+    if(error){$('authMsg').textContent='Couldn’t connect. Check your internet and reload.';return}
+    if(data.error){keepToken(null);showSignedOut();return}
+    $('authMsg').textContent='';showSignedIn(data.name);
+  },()=>{$('authMsg').textContent='Couldn’t connect. Check your internet and reload.'});
+}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+
+</body>
+</html>
