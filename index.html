@@ -83,7 +83,7 @@ body.out section:not(#auth),body.out #acct{display:none}#auth{display:none;borde
 .tokBtn:active{transform:translateY(1px);box-shadow:inset 0 -1px 0 rgba(0,0,0,.18)}
 .tokBtn.bump{animation:bump .6s cubic-bezier(.2,1.6,.4,1)}
 button.goal{background:none;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-.goal.unset{border-style:dashed}.goal .pen{opacity:.7;margin-left:2px}
+.goal.unset{border-style:dashed}.goal.editing{outline:2px solid var(--ink);outline-offset:2px}.goal .pen{opacity:.7;margin-left:2px}
 #targetEditor{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}#targetEditor[hidden]{display:none}
 .teRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;color:var(--ink)}
 .teRow input{width:120px;min-height:44px}
@@ -148,7 +148,7 @@ textarea{min-height:48px;resize:vertical}
     </div>
     <label>Comment<textarea id="fNote" rows="1" placeholder="Optional"></textarea></label>
     <div class="goals" id="goals" aria-label="Token goals for this day"></div>
-    <div id="targetEditor" hidden><label for="targetIn">Daily intake target</label><div class="teRow"><input id="targetIn" type="number" inputmode="numeric" min="0" step="1"><span class="uL">kJ</span><button type="button" id="targetSave" class="pillBtn">Save</button><button type="button" id="targetCancel" class="linkBtn">Cancel</button><button type="button" id="targetClear" class="linkBtn">Remove</button></div></div>
+    <div id="targetEditor" hidden><label for="targetIn" id="teLabel">Daily intake target</label><div class="teRow"><input id="targetIn" form="goalEditorNoForm" type="number" inputmode="numeric" min="0" step="1"><span id="teUnit">kJ</span><button type="button" id="targetSave" class="pillBtn">Save</button><button type="button" id="targetCancel" class="linkBtn">Cancel</button><button type="button" id="targetClear" class="linkBtn">Remove</button></div></div>
     <div id="editNote"></div>
     <div class="saveRow"><button class="save" id="saveBtn" type="submit">Save</button><button type="button" class="tokBtn" id="tokBtn" aria-label="Open slot machine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.2a2.8 2.8 0 0 0 0 5.6V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.2a2.8 2.8 0 0 0 0-5.6z"/><path d="M14 5.5v13" stroke-dasharray="2 2"/></svg><span id="tokN">0</span></button></div>
   </form>
@@ -252,12 +252,12 @@ const f1=v=>v==null?'–':v.toFixed(1), f0=v=>v==null?'–':Math.round(v).toLoca
 const PH=['Cutting','Maintenance','Bulking','Deload'];
 const TICKET_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.2a2.8 2.8 0 0 0 0 5.6V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.2a2.8 2.8 0 0 0 0-5.6z"/><path d="M14 5.5v13" stroke-dasharray="2 2"/></svg>';
 const CHECK_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-let me={target:null,tokens:0,grants:[]};
+let me={target:null,tokens:0,grants:[],sleepT:80,stepsT:10000},editGoal='intake';
 const KC=4.184;let unit='kj';try{if(localStorage.getItem('intakeUnit')==='cal')unit='cal'}catch(e){}
 let filledKj={shown:'',kj:null};
 const toU=v=>v==null?null:unit==='cal'?v/KC:v;
 const uL=()=>unit==='cal'?'Cal':'kJ';
-function applyUnit(){document.querySelectorAll('.uL').forEach(e=>e.textContent=uL());$('unitSw').setAttribute('aria-checked',unit==='cal');const f=$('fKj');f.max=unit==='cal'?'10000':'40000';setPlaceholders();if(me.on)showTarget()}
+function applyUnit(){document.querySelectorAll('.uL').forEach(e=>e.textContent=uL());$('unitSw').setAttribute('aria-checked',unit==='cal');const f=$('fKj');f.max=unit==='cal'?'10000':'40000';setPlaceholders();if(me.on){if(!$('targetEditor').hidden&&editGoal==='intake')openTargetEditor('intake');else showTarget()}}
 // Placeholders show the average for the week (Mon–Sun) of the date being logged, up to that date.
 // If nothing is logged yet that week, they fall back to the previous week's average.
 function setPlaceholders(){
@@ -484,7 +484,7 @@ $('f').addEventListener('submit',async e=>{
   try{const{data:res,error}=await sb.rpc('save_entry',args);if(error){if(signedOutErr(error)){keepToken(null);showSignedOut()}throw error}days.set(date,doc);setStatus('Saved '+fmtD(date)+'.');
     const earned=(res&&res.earned)||[];
     if(res&&typeof res.tokens==='number'){me.tokens=res.tokens;earned.forEach(g=>me.grants.push({date,goal:g}));showTokens(earned.length>0)}
-    if(earned.length){const nm={intake:'intake on target',sleep:'sleep over 80',steps:'10k steps'};toast(TICKET_SVG+`<span>+${earned.length} token${earned.length>1?'s':''}! ${esc(earned.map(g=>nm[g]).join(', '))}</span>`)}
+    if(earned.length){const nm={intake:'intake on target',sleep:'sleep over '+me.sleepT,steps:me.stepsT.toLocaleString('en-AU')+' steps'};toast(TICKET_SVG+`<span>+${earned.length} token${earned.length>1?'s':''}! ${esc(earned.map(g=>nm[g]).join(', '))}</span>`)}
     fill(iso(new Date()));render()}
   catch(err){setStatus('Couldn’t save: '+(err&&err.message||err))}
   finally{$('saveBtn').disabled=false}
@@ -549,7 +549,19 @@ $('signOut').addEventListener('click',async()=>{const t=token;keepToken(null);sh
 
 function showTokens(bump){const b=$('tokBtn');$('tokN').textContent=me.tokens;b.setAttribute('aria-label','Open slot machine, '+me.tokens+' token'+(me.tokens===1?'':'s'));if(bump){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}
 function showTarget(){$('targetEditor').hidden=true;renderGoals()}
-function openTargetEditor(){$('targetEditor').hidden=false;$('targetClear').hidden=!me.target;$('targetIn').value=me.target?Math.round(toU(me.target)):'';$('targetIn').focus()}
+function openTargetEditor(g){
+  editGoal=g;const ed=$('targetEditor'),inp=$('targetIn'),clr=$('targetClear');
+  if(g==='intake'){$('teLabel').textContent='Daily intake target';$('teUnit').textContent=uL();inp.value=me.target?Math.round(toU(me.target)):'';inp.min=0;inp.max='';clr.textContent='Remove';clr.hidden=!me.target}
+  else if(g==='sleep'){$('teLabel').textContent='Sleep goal: earn a token when your score is over';$('teUnit').textContent='score';inp.value=me.sleepT;inp.min=50;inp.max=99;clr.textContent='Reset to 80';clr.hidden=me.sleepT===80}
+  else{$('teLabel').textContent='Daily step goal';$('teUnit').textContent='steps';inp.value=me.stepsT;inp.min=1000;inp.max=50000;clr.textContent='Reset to 10,000';clr.hidden=me.stepsT===10000}
+  ed.hidden=false;inp.focus();renderGoals();
+}
+async function saveGoal(g,v){
+  const{data,error}=await sb.rpc('set_goal',{p_token:token,p_goal:g,p_value:v});
+  if(error){if(signedOutErr(error)){keepToken(null);showSignedOut()}setStatus('Couldn’t save goal: '+error.message);return}
+  if(data.error){setStatus(data.error);return}
+  me.sleepT=data.sleep_target;me.stepsT=data.steps_target;showTarget();setStatus('Goal saved.');
+}
 $('targetCancel').addEventListener('click',showTarget);
 async function saveTarget(kj){
   const{data,error}=await sb.rpc('set_intake_target',{p_token:token,p_kj:kj});
@@ -557,27 +569,28 @@ async function saveTarget(kj){
   if(data.error){setStatus(data.error);return}
   me.target=data.intake_target;showTarget();setStatus(kj?'Target saved.':'Target removed.');
 }
-function submitTarget(){const v=Number($('targetIn').value);if(!v){setStatus('Enter a target.');return}saveTarget(Math.round(unit==='cal'?v*KC:v))}
+function submitTarget(){const v=Number($('targetIn').value);if(!v){setStatus('Enter a number.');return}if(editGoal==='intake')saveTarget(Math.round(unit==='cal'?v*KC:v));else saveGoal(editGoal,Math.round(v))}
 $('targetSave').addEventListener('click',submitTarget);
 $('targetIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitTarget()}});
-$('targetClear').addEventListener('click',()=>saveTarget(null));
+$('targetClear').addEventListener('click',()=>editGoal==='intake'?saveTarget(null):saveGoal(editGoal,null));
 function goalState(date){
   const n=id=>{const v=$(id).value.trim();return v===''?null:Number(v)};
   const kjIn=n('fKj'),kj=kjIn==null?null:(unit==='cal'?kjIn*KC:kjIn),sl=n('fS'),st=n('fSt');
   const won=g=>me.grants.some(x=>x.date===date&&x.goal===g);
   return[
     {g:'intake',label:me.target?'Intake '+Math.round(toU(me.target)).toLocaleString('en-AU')+' '+uL()+' ±5%':'Intake · set target',met:!!(me.target&&kj!=null&&kj>=me.target*0.95&&kj<=me.target*1.05),won:won('intake')},
-    {g:'sleep',label:'Sleep over 80',met:sl!=null&&sl>80,won:won('sleep')},
-    {g:'steps',label:'Steps 10,000+',met:st!=null&&st>=10000,won:won('steps')}];
+    {g:'sleep',label:'Sleep over '+me.sleepT,met:sl!=null&&sl>me.sleepT,won:won('sleep')},
+    {g:'steps',label:'Steps '+me.stepsT.toLocaleString('en-AU')+'+',met:st!=null&&st>=me.stepsT,won:won('steps')}];
 }
 function renderGoals(){
   const date=$('fDate').value;if(!date)return;
   const PEN='<svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
   $('goals').innerHTML=goalState(date).map(x=>{const cls=`goal${x.won?' won':x.met?' met':''}${x.g==='intake'&&!me.target?' unset':''}`,inner=`${x.won?TICKET_SVG:x.met?CHECK_SVG:''}${esc(x.label)}`;
-    return x.g==='intake'?`<button type="button" class="${cls}" id="intakeChip" aria-label="${me.target?'Edit':'Set'} intake target">${inner}${PEN}</button>`:`<span class="${cls}">${inner}</span>`}).join('');
+    const open=!$('targetEditor').hidden&&editGoal===x.g;
+    return `<button type="button" class="${cls}${open?' editing':''}" data-goal="${x.g}" aria-expanded="${open}" aria-label="${x.g==='intake'&&!me.target?'Set':'Edit'} ${x.g} goal">${inner}${PEN}</button>`}).join('');
 }
 ['fKj','fS','fSt','fDate'].forEach(id=>$(id).addEventListener('input',renderGoals));
-$('goals').addEventListener('click',e=>{if(e.target.closest('#intakeChip')){$('targetEditor').hidden?openTargetEditor():showTarget()}});
+$('goals').addEventListener('click',e=>{const c=e.target.closest('[data-goal]');if(!c)return;const g=c.dataset.goal;(!$('targetEditor').hidden&&editGoal===g)?showTarget():openTargetEditor(g)});
 $('tokBtn').addEventListener('click',()=>{$('slotTxt').textContent='You have '+me.tokens+' token'+(me.tokens===1?'':'s')+'. The slot machine is coming soon, so your tokens are saved until then.';$('slotDlg').hidden=false;$('slotClose').focus()});
 $('slotClose').addEventListener('click',()=>{$('slotDlg').hidden=true});
 $('slotDlg').addEventListener('click',e=>{if(e.target.id==='slotDlg')$('slotDlg').hidden=true});
@@ -587,7 +600,7 @@ function toast(html){const t=$('toast');t.innerHTML=html;t.classList.add('show')
 async function refreshMe(){
   const{data,error}=await sb.rpc('whoami',{p_token:token});
   if(error||data.error)return;
-  me={target:data.intake_target,tokens:data.tokens||0,grants:data.grants||[],on:true};showTokens();showTarget();
+  me={target:data.intake_target,tokens:data.tokens||0,grants:data.grants||[],sleepT:data.sleep_target??80,stepsT:data.steps_target??10000,on:true};showTokens();showTarget();
 }
 async function load(){
   setStatus('Loading…');
@@ -597,13 +610,13 @@ async function load(){
   setStatus(days.size+' days logged');
 }
 function resetView(){days=new Map();editing=null;$('fPhase').value='Cutting';fill(iso(new Date()));render()}
-function showSignedOut(){me={target:null,tokens:0,grants:[]};resetView();document.body.classList.add('out');setMode('in')}
+function showSignedOut(){me={target:null,tokens:0,grants:[],sleepT:80,stepsT:10000};resetView();document.body.classList.add('out');setMode('in')}
 function showSignedIn(name){
   resetView();document.body.classList.remove('out');
   const nm=(name||'').trim().split(/\s+/)[0];
   $('who').textContent=nm?nm+'’s tracker':'Your tracker';
   $('acctEmail').textContent='Signed in as '+(name||'you');
-  me={target:null,tokens:0,grants:[],on:true};showTokens();
+  me={target:null,tokens:0,grants:[],sleepT:80,stepsT:10000,on:true};$('targetEditor').hidden=true;showTokens();
   load();refreshMe();
 }
 if(!sb){document.body.classList.add('out');$('authMsg').textContent='Setup needed: add your Supabase URL and anon key to config.js.';$('authBtn').disabled=true}
