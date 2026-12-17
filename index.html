@@ -71,6 +71,18 @@ body.out section:not(#auth),body.out #acct{display:none}#auth{display:none;borde
 #hero{background:var(--mint);color:var(--mintink);padding:20px 0 22px;border:0}
 #hero.ok{background:light-dark(#c9f2d6,#123a22);color:var(--ink)}#hero.warn{background:light-dark(#fbefb0,#3a3210);color:var(--ink)}#hero.bad{background:light-dark(#fbd0cc,#3d1512);color:var(--ink)}
 #acct{font-size:13px;margin-top:6px;opacity:.75}#acct button{background:none;border:0;padding:8px 0;color:inherit;text-decoration:underline;font-size:13px;cursor:pointer}
+.heroR{display:flex;align-items:center;gap:6px}
+.tok{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px 0 8px;border-radius:14px;background:#ffd21f;color:#1b2f3a;font:700 14px/1 "Space Grotesk",sans-serif;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+.tok[hidden]{display:none}.tok svg{width:16px;height:16px;fill:none;stroke:#1b2f3a;stroke-width:1.8}
+.tok.bump{animation:bump .6s cubic-bezier(.2,1.6,.4,1)}@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.35) rotate(-6deg)}100%{transform:scale(1)}}
+#targetRow{font-size:14px;margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+#targetForm{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#targetForm[hidden]{display:none}#targetForm input{width:110px;min-height:36px;padding:4px 8px;border-radius:8px;border:1.5px solid currentColor;background:transparent;font-size:16px;color:inherit}
+.linkBtn{background:none;border:0;padding:8px 2px;color:inherit;text-decoration:underline;font-size:14px;font-weight:600;cursor:pointer}
+.goals{display:flex;flex-wrap:wrap;gap:6px}.goal{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;border:1.5px solid var(--line);color:var(--mute)}
+.goal.met{border-color:var(--acc);color:var(--acc)}.goal.won{background:#ffd21f;border-color:#ffd21f;color:#1b2f3a}
+.goal svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,160%);background:#1b2f3a;color:#fff;padding:12px 18px;border-radius:14px;font:700 16px/1.3 "Space Grotesk",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .35s cubic-bezier(.2,1.4,.4,1);z-index:50;display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px)}
+#toast.show{transform:translate(-50%,0)}#toast svg{flex:none;width:22px;height:22px;fill:#ffd21f;stroke:#1b2f3a;stroke-width:1.2}
 #verdict{font:700 17px/1.3 "Space Grotesk",sans-serif;margin-top:12px}#verdict:empty{display:none}
 #who{font:700 clamp(26px,7vw,36px)/1.1 "Space Grotesk",sans-serif;margin:0 0 6px}
 .whoRow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -82,7 +94,7 @@ body.out section:not(#auth),body.out #acct{display:none}#auth{display:none;borde
 #status{font-size:13px;margin-top:10px;opacity:.75;min-height:1.4em}
 </style>
 <section id="hero"><div class="wrap">
-  <div class="whoRow"><div id="who">Health tracker</div><button type="button" class="themeBtn" id="themeHero" role="switch" aria-checked="false" aria-label="Switch to dark mode"><span class="track"><svg class="t-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg><svg class="t-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.2A9 9 0 1 0 16.5 20.8 9.6 9.6 0 0 1 16.5 3.2z"/></svg><span class="knob"></span></span></button></div>
+  <div class="whoRow"><div id="who">Health tracker</div><div class="heroR"><div id="tokBadge" class="tok" title="Spin tokens" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.2a2.8 2.8 0 0 0 0 5.6V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.2a2.8 2.8 0 0 0 0-5.6z"/><path d="M14 5.5v13" stroke-dasharray="2 2"/></svg><span id="tokN">0</span></div><button type="button" class="themeBtn" id="themeHero" role="switch" aria-checked="false" aria-label="Switch to dark mode"><span class="track"><svg class="t-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg><svg class="t-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.2A9 9 0 1 0 16.5 20.8 9.6 9.6 0 0 1 16.5 3.2z"/></svg><span class="knob"></span></span></button></div></div>
   <h1 id="phaseLine">Loading your log…</h1>
   <div class="stats">
     <div class="stat"><b id="sAvg">–</b><span>7-day avg (kg)</span></div>
@@ -90,6 +102,8 @@ body.out section:not(#auth),body.out #acct{display:none}#auth{display:none;borde
     <div class="stat"><b id="sKj">–</b><span>avg <span class="uL">kJ</span> / day</span></div>
   </div>
   <div id="verdict"></div>
+  <div id="targetRow"><span id="targetTxt"></span> <button type="button" id="targetEdit" class="linkBtn">Edit</button>
+    <form id="targetForm" hidden><input id="targetIn" type="number" inputmode="numeric" min="0" step="1" aria-label="Daily intake target"><span class="uL">kJ</span><button type="submit" class="linkBtn">Save</button><button type="button" id="targetCancel" class="linkBtn">Cancel</button><button type="button" id="targetClear" class="linkBtn">Remove</button></form></div>
   <div id="status"></div>
   <div id="acct"><span id="acctEmail"></span> · <button type="button" id="signOut">Sign out</button></div>
 </div></section>
@@ -126,6 +140,7 @@ textarea{min-height:48px;resize:vertical}
       <label>Steps<input id="fSt" type="number" inputmode="numeric" step="1" min="0" max="200000" placeholder="10000"></label>
     </div>
     <label>Comment<textarea id="fNote" rows="1" placeholder="Optional"></textarea></label>
+    <div class="goals" id="goals" aria-label="Token goals for this day"></div>
     <div id="editNote"></div>
     <button class="save" id="saveBtn" type="submit">Save</button>
   </form>
@@ -209,6 +224,7 @@ td.ok{color:light-dark(#0a7d48,#8fe8b5)}td.warn{color:light-dark(#a15c00,#f5c84c
   <button id="more" type="button" hidden>Show more</button>
 </div></section>
 
+<div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -225,11 +241,14 @@ const avg=a=>{a=a.filter(v=>typeof v==='number');return a.length?a.reduce((x,y)=
 const f1=v=>v==null?'–':v.toFixed(1), f0=v=>v==null?'–':Math.round(v).toLocaleString('en-AU');
 
 const PH=['Cutting','Maintenance','Bulking','Deload'];
+const TICKET_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.2a2.8 2.8 0 0 0 0 5.6V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.2a2.8 2.8 0 0 0 0-5.6z"/><path d="M14 5.5v13" stroke-dasharray="2 2"/></svg>';
+const CHECK_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let me={target:null,tokens:0,grants:[]};
 const KC=4.184;let unit='kj';try{if(localStorage.getItem('intakeUnit')==='cal')unit='cal'}catch(e){}
 let filledKj={shown:'',kj:null};
 const toU=v=>v==null?null:unit==='cal'?v/KC:v;
 const uL=()=>unit==='cal'?'Cal':'kJ';
-function applyUnit(){document.querySelectorAll('.uL').forEach(e=>e.textContent=uL());$('unitSw').setAttribute('aria-checked',unit==='cal');const f=$('fKj');f.max=unit==='cal'?'10000':'40000';setPlaceholders()}
+function applyUnit(){document.querySelectorAll('.uL').forEach(e=>e.textContent=uL());$('unitSw').setAttribute('aria-checked',unit==='cal');const f=$('fKj');f.max=unit==='cal'?'10000':'40000';setPlaceholders();if(me.on)showTarget()}
 // Placeholders show the average for the week (Mon–Sun) of the date being logged, up to that date.
 // If nothing is logged yet that week, they fall back to the previous week's average.
 function setPlaceholders(){
@@ -398,7 +417,7 @@ function fill(date){
   if(r.phase)$('fPhase').value=r.phase;
   editing=days.has(date)?date:null;
   $('editNote').textContent=editing?'Editing '+fmtD(date)+' — saving will update this day.':'';
-  setPlaceholders();
+  setPlaceholders();if(typeof renderGoals==='function')renderGoals();
 }
 
 $('fDate').addEventListener('change',e=>{if(e.target.value)fill(e.target.value)});
@@ -453,7 +472,11 @@ $('f').addEventListener('submit',async e=>{
   if(!sb||!token){setStatus('Can’t save right now — please sign in again.');return}
   $('saveBtn').disabled=true;setStatus('Saving…');
   const args={p_token:token,p_date:date,p_phase:doc.phase||null,p_weight:doc.weight??null,p_kj:doc.kj??null,p_sleep:doc.sleep??null,p_steps:doc.steps??null,p_note:doc.note??null};
-  try{const{error}=await sb.rpc('save_entry',args);if(error){if(signedOutErr(error)){keepToken(null);showSignedOut()}throw error}days.set(date,doc);setStatus('Saved '+fmtD(date)+'.');fill(iso(new Date()));render()}
+  try{const{data:res,error}=await sb.rpc('save_entry',args);if(error){if(signedOutErr(error)){keepToken(null);showSignedOut()}throw error}days.set(date,doc);setStatus('Saved '+fmtD(date)+'.');
+    const earned=(res&&res.earned)||[];
+    if(res&&typeof res.tokens==='number'){me.tokens=res.tokens;earned.forEach(g=>me.grants.push({date,goal:g}));showTokens(earned.length>0)}
+    if(earned.length){const nm={intake:'intake on target',sleep:'sleep over 80',steps:'10k steps'};toast(TICKET_SVG+`<span>+${earned.length} token${earned.length>1?'s':''}! ${esc(earned.map(g=>nm[g]).join(', '))}</span>`)}
+    fill(iso(new Date()));render()}
   catch(err){setStatus('Couldn’t save: '+(err&&err.message||err))}
   finally{$('saveBtn').disabled=false}
 });
@@ -515,6 +538,44 @@ $('authForm').addEventListener('submit',async e=>{
 });
 $('signOut').addEventListener('click',async()=>{const t=token;keepToken(null);showSignedOut();if(sb&&t)sb.rpc('sign_out',{p_token:t}).then(()=>{},()=>{})});
 
+function showTokens(bump){const b=$('tokBadge');b.hidden=false;$('tokN').textContent=me.tokens;b.title=me.tokens+' spin token'+(me.tokens===1?'':'s');if(bump){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}
+function showTarget(){
+  $('targetForm').hidden=true;$('targetEdit').hidden=false;
+  $('targetTxt').textContent=me.target?('Intake target '+Math.round(toU(me.target)).toLocaleString('en-AU')+' '+uL()+'/day'):'Set an intake target to earn intake tokens';
+  $('targetEdit').textContent=me.target?'Edit':'Set target';
+  renderGoals();
+}
+$('targetEdit').addEventListener('click',()=>{$('targetForm').hidden=false;$('targetEdit').hidden=true;$('targetClear').hidden=!me.target;$('targetIn').value=me.target?Math.round(toU(me.target)):'';$('targetIn').focus()});
+$('targetCancel').addEventListener('click',showTarget);
+async function saveTarget(kj){
+  const{data,error}=await sb.rpc('set_intake_target',{p_token:token,p_kj:kj});
+  if(error){if(signedOutErr(error)){keepToken(null);showSignedOut()}setStatus('Couldn’t save target: '+error.message);return}
+  if(data.error){setStatus(data.error);return}
+  me.target=data.intake_target;showTarget();setStatus('Target saved.');
+}
+$('targetForm').addEventListener('submit',e=>{e.preventDefault();const v=Number($('targetIn').value);if(!v){setStatus('Enter a target.');return}saveTarget(Math.round(unit==='cal'?v*KC:v))});
+$('targetClear').addEventListener('click',()=>saveTarget(null));
+function goalState(date){
+  const n=id=>{const v=$(id).value.trim();return v===''?null:Number(v)};
+  const kjIn=n('fKj'),kj=kjIn==null?null:(unit==='cal'?kjIn*KC:kjIn),sl=n('fS'),st=n('fSt');
+  const won=g=>me.grants.some(x=>x.date===date&&x.goal===g);
+  return[
+    {g:'intake',label:me.target?'Intake ±5%':'Intake (set a target)',met:!!(me.target&&kj!=null&&kj>=me.target*0.95&&kj<=me.target*1.05),won:won('intake')},
+    {g:'sleep',label:'Sleep over 80',met:sl!=null&&sl>80,won:won('sleep')},
+    {g:'steps',label:'10k steps',met:st!=null&&st>=10000,won:won('steps')}];
+}
+function renderGoals(){
+  const date=$('fDate').value;if(!date)return;
+  $('goals').innerHTML=goalState(date).map(x=>`<span class="goal${x.won?' won':x.met?' met':''}">${x.won?TICKET_SVG:x.met?CHECK_SVG:''}${esc(x.label)}</span>`).join('');
+}
+['fKj','fS','fSt','fDate'].forEach(id=>$(id).addEventListener('input',renderGoals));
+let toastT=null;
+function toast(html){const t=$('toast');t.innerHTML=html;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3200)}
+async function refreshMe(){
+  const{data,error}=await sb.rpc('whoami',{p_token:token});
+  if(error||data.error)return;
+  me={target:data.intake_target,tokens:data.tokens||0,grants:data.grants||[],on:true};showTokens();showTarget();
+}
 async function load(){
   setStatus('Loading…');
   const{data,error}=await sb.rpc('get_entries',{p_token:token});
@@ -523,13 +584,14 @@ async function load(){
   setStatus(days.size+' days logged');
 }
 function resetView(){days=new Map();editing=null;$('fPhase').value='Cutting';fill(iso(new Date()));render()}
-function showSignedOut(){resetView();document.body.classList.add('out');setMode('in')}
+function showSignedOut(){me={target:null,tokens:0,grants:[]};resetView();document.body.classList.add('out');setMode('in')}
 function showSignedIn(name){
   resetView();document.body.classList.remove('out');
   const nm=(name||'').trim().split(/\s+/)[0];
   $('who').textContent=nm?nm+'’s tracker':'Your tracker';
   $('acctEmail').textContent='Signed in as '+(name||'you');
-  load();
+  me={target:null,tokens:0,grants:[],on:true};$('tokBadge').hidden=true;
+  load();refreshMe();
 }
 if(!sb){document.body.classList.add('out');$('authMsg').textContent='Setup needed: add your Supabase URL and anon key to config.js.';$('authBtn').disabled=true}
 else if(!token){showSignedOut()}
