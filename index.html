@@ -17,13 +17,13 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#e3e3e3,#262626);--mint:light-dark(#b8f5d0,#0f2a1c);--mintink:light-dark(#0b0b0b,#b8f5d0);--acc:light-dark(#0a7d48,#b8f5d0);--field:light-dark(#f4f4f4,#141414);--down:light-dark(#0a7d48,#8fe8b5);--Cutting:light-dark(#c2410c,#ff9a62);--Bulking:light-dark(#1d4ed8,#8ab4ff);--Maintenance:light-dark(#0a7d48,#8fe8b5);--Deload:light-dark(#7c3aed,#c4a5ff);--up:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-.themeBtn{flex:none;display:grid;place-items:center;min-width:64px;height:44px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.themeBtn .track{position:relative;display:block;width:64px;height:34px;border-radius:17px;border:2px solid #1b2f3a;background:#fff;transition:background .2s,border-color .2s}
-.themeBtn .knob{position:absolute;top:3px;left:33px;width:24px;height:24px;border-radius:50%;background:#1b2f3a;transition:left .2s,background .2s}
-.themeBtn svg{position:absolute;top:50%;width:18px;height:18px;transform:translateY(-50%)}
-.themeBtn .t-sun{left:6px;fill:#ffd21f;stroke:#ffd21f;stroke-width:2;stroke-linecap:round}
-.themeBtn .t-moon{right:7px;fill:#ffd21f;display:none}
-.dark .themeBtn .track{background:#1b2f3a;border-color:#3d5868}.dark .themeBtn .knob{left:3px;background:#fff}
+.themeBtn{flex:none;display:grid;place-items:center;min-width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.themeBtn .track{position:relative;display:block;width:34px;height:18px;border-radius:9px;border:1.5px solid #1b2f3a;background:#fff;transition:background .2s,border-color .2s}
+.themeBtn .knob{position:absolute;top:2px;left:17px;width:11px;height:11px;border-radius:50%;background:#1b2f3a;transition:left .2s,background .2s}
+.themeBtn svg{position:absolute;top:50%;width:10px;height:10px;transform:translateY(-50%)}
+.themeBtn .t-sun{left:3px;fill:#ffd21f;stroke:#ffd21f;stroke-width:2.4;stroke-linecap:round}
+.themeBtn .t-moon{right:3.5px;fill:#ffd21f;display:none}
+.dark .themeBtn .track{background:#1b2f3a;border-color:#3d5868}.dark .themeBtn .knob{left:2px;background:#fff}
 .dark .themeBtn .t-sun{display:none}.dark .themeBtn .t-moon{display:block}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -229,7 +229,23 @@ const KC=4.184;let unit='kj';try{if(localStorage.getItem('intakeUnit')==='cal')u
 let filledKj={shown:'',kj:null};
 const toU=v=>v==null?null:unit==='cal'?v/KC:v;
 const uL=()=>unit==='cal'?'Cal':'kJ';
-function applyUnit(){document.querySelectorAll('.uL').forEach(e=>e.textContent=uL());$('unitSw').setAttribute('aria-checked',unit==='cal');const f=$('fKj');f.placeholder=unit==='cal'?'1900':'8000';f.max=unit==='cal'?'10000':'40000'}
+function applyUnit(){document.querySelectorAll('.uL').forEach(e=>e.textContent=uL());$('unitSw').setAttribute('aria-checked',unit==='cal');const f=$('fKj');f.max=unit==='cal'?'10000':'40000';setPlaceholders()}
+// Placeholders show the average for the week (Mon–Sun) of the date being logged, up to that date.
+// If nothing is logged yet that week, they fall back to the previous week's average.
+function setPlaceholders(){
+  const sel=$('fDate').value||iso(new Date()),d=parse(sel),mon=iso(addDays(d,-((d.getDay()+6)%7)));
+  const inWeek=(a,b)=>[...days.values()].filter(r=>r.date>=a&&r.date<=b);
+  let rows=inWeek(mon,sel),label='Avg';
+  const has=k=>rows.some(r=>typeof r[k]==='number');
+  const prev=inWeek(iso(addDays(parse(mon),-7)),iso(addDays(parse(mon),-1)));
+  const pick=k=>has(k)?avg(rows.map(r=>r[k])):avg(prev.map(r=>r[k]));
+  const w=pick('weight'),kj=pick('kj'),sl=pick('sleep'),st=pick('steps');
+  const ex=!days.size,none='–';
+  $('fW').placeholder=w!=null?label+' '+w.toFixed(1):ex?'72.0':none;
+  $('fKj').placeholder=kj!=null?label+' '+Math.round(toU(kj)):ex?(unit==='cal'?'1900':'8000'):none;
+  $('fS').placeholder=sl!=null?label+' '+Math.round(sl):ex?'80':none;
+  $('fSt').placeholder=st!=null?label+' '+Math.round(st):ex?'10000':none;
+}
 let days=new Map(), db=null, metric='weight', range=90, shown=14;
 
 function setStatus(t){$('status').textContent=t}
@@ -242,7 +258,7 @@ function rolling(list,key,endIso){
 }
 
 function render(){
-  const list=rows();
+  const list=rows();setPlaceholders();
   if(!list.length){$('phaseLine').textContent='No entries yet — log your first day below';['sAvg','sDelta','sKj'].forEach(i=>$(i).textContent='–');$('verdict').textContent='';$('hero').classList.remove('ok','warn','bad');$('weekBody').innerHTML='';$('dayList').innerHTML='';$('more').hidden=true;draw();return}
   const today=iso(new Date());
   const last=list[list.length-1];
@@ -382,6 +398,7 @@ function fill(date){
   if(r.phase)$('fPhase').value=r.phase;
   editing=days.has(date)?date:null;
   $('editNote').textContent=editing?'Editing '+fmtD(date)+' — saving will update this day.':'';
+  setPlaceholders();
 }
 
 $('fDate').addEventListener('change',e=>{if(e.target.value)fill(e.target.value)});
