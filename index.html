@@ -81,16 +81,28 @@ body.out section:not(#auth),body.out #acct{display:none}#auth{display:none;borde
 .tokBtn{min-height:52px;border:0;border-radius:12px;background:#ffd21f;color:#1b2f3a;display:flex;align-items:center;justify-content:center;gap:8px;font:700 20px/1 "Space Grotesk",sans-serif;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
 .tokBtn svg{width:26px;height:26px;fill:none;stroke:#1b2f3a;stroke-width:1.8}
 .tokBtn:active{transform:translateY(1px);box-shadow:inset 0 -1px 0 rgba(0,0,0,.18)}
-.tokBtn.bump{animation:bump .6s cubic-bezier(.2,1.6,.4,1)}
+.tokBtn.bump{animation:tokBump .45s cubic-bezier(.2,1.6,.4,1)}@keyframes tokBump{0%{transform:scale(1)}35%{transform:scale(1.07) translateY(-2px)}70%{transform:scale(.98)}100%{transform:scale(1)}}
 button.goal{background:none;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .goal.unset{border-style:dashed}.goal.editing{outline:2px solid var(--ink);outline-offset:2px}.goal .pen{opacity:.7;margin-left:2px}
 #targetEditor{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}#targetEditor[hidden]{display:none}
 .teRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;color:var(--ink)}
 .teRow input{width:120px;min-height:44px}
 .pillBtn{min-height:40px;padding:0 16px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;cursor:pointer}
+.goal.hit{background:#1f9d55;border-color:#1f9d55;color:#fff}.goal.miss{background:#d93a3a;border-color:#d93a3a;color:#fff}
+.goal.pop{animation:chipPop .55s cubic-bezier(.2,1.7,.4,1) both}.goal.miss.pop{animation:chipShake .5s ease both}
+@keyframes chipPop{0%{transform:scale(.55)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes chipShake{0%,100%{transform:translateX(0)}15%{transform:translateX(-7px) rotate(-2deg)}35%{transform:translateX(7px) rotate(2deg)}55%{transform:translateX(-5px)}75%{transform:translateX(4px)}}
+.flyTok{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:80;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35));will-change:transform}
+.flyTok svg{width:100%;height:100%;fill:#ffd21f;stroke:#1b2f3a;stroke-width:1.4}
+.spark{position:fixed;left:0;top:0;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;pointer-events:none;z-index:79;will-change:transform,opacity}
+.save.saved{animation:savePulse .6s ease}@keyframes savePulse{0%{box-shadow:0 0 0 0 rgba(31,157,85,.7)}100%{box-shadow:0 0 0 16px rgba(31,157,85,0)}}
+.save:active,.tokBtn:active{transform:scale(.97)}
+.tokBtn .plus{position:absolute;font:800 18px/1 "Space Grotesk",sans-serif;color:#1f9d55;pointer-events:none;animation:plusUp .9s ease-out forwards}
+@keyframes plusUp{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-34px);opacity:0}}
+.tokBtn{position:relative}
 .goal.met{border-color:var(--acc);color:var(--acc)}.goal.won{background:#ffd21f;border-color:#ffd21f;color:#1b2f3a}
 .goal svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
-#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,160%);background:#1b2f3a;color:#fff;padding:12px 18px;border-radius:14px;font:700 16px/1.3 "Space Grotesk",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .35s cubic-bezier(.2,1.4,.4,1);z-index:50;display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-160%);background:#1b2f3a;color:#fff;padding:12px 18px;border-radius:14px;font:700 16px/1.3 "Space Grotesk",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .35s cubic-bezier(.2,1.4,.4,1);z-index:50;display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px)}
 #toast.show{transform:translate(-50%,0)}#toast svg{flex:none;width:22px;height:22px;fill:#ffd21f;stroke:#1b2f3a;stroke-width:1.2}
 #verdict{font:700 17px/1.3 "Space Grotesk",sans-serif;margin-top:12px}#verdict:empty{display:none}
 #who{font:700 clamp(26px,7vw,36px)/1.1 "Space Grotesk",sans-serif;margin:0 0 6px}
@@ -251,6 +263,8 @@ const f1=v=>v==null?'–':v.toFixed(1), f0=v=>v==null?'–':Math.round(v).toLoca
 
 const PH=['Cutting','Maintenance','Bulking','Deload'];
 const TICKET_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.2a2.8 2.8 0 0 0 0 5.6V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.2a2.8 2.8 0 0 0 0-5.6z"/><path d="M14 5.5v13" stroke-dasharray="2 2"/></svg>';
+const CROSS_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+let lastResult=null,shownTokens=0;
 const CHECK_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 let me={target:null,tokens:0,grants:[],sleepT:80,stepsT:10000},editGoal='intake';
 const KC=4.184;let unit='kj';try{if(localStorage.getItem('intakeUnit')==='cal')unit='cal'}catch(e){}
@@ -483,8 +497,9 @@ $('f').addEventListener('submit',async e=>{
   const args={p_token:token,p_date:date,p_phase:doc.phase||null,p_weight:doc.weight??null,p_kj:doc.kj??null,p_sleep:doc.sleep??null,p_steps:doc.steps??null,p_note:doc.note??null};
   try{const{data:res,error}=await sb.rpc('save_entry',args);if(error){if(signedOutErr(error)){keepToken(null);showSignedOut()}throw error}days.set(date,doc);setStatus('Saved '+fmtD(date)+'.');
     const earned=(res&&res.earned)||[];
-    if(res&&typeof res.tokens==='number'){me.tokens=res.tokens;earned.forEach(g=>me.grants.push({date,goal:g}));showTokens(earned.length>0)}
-    if(earned.length){const nm={intake:'intake on target',sleep:'sleep over '+me.sleepT,steps:me.stepsT.toLocaleString('en-AU')+' steps'};toast(TICKET_SVG+`<span>+${earned.length} token${earned.length>1?'s':''}! ${esc(earned.map(g=>nm[g]).join(', '))}</span>`)}
+    if(res&&typeof res.tokens==='number'){me.tokens=res.tokens;earned.forEach(g=>me.grants.push({date,goal:g}));showTokens(false,me.tokens-earned.length)}
+    celebrate(date,doc,earned);
+    if(earned.length){setTimeout(()=>{const nm={intake:'intake on target',sleep:'sleep over '+me.sleepT,steps:me.stepsT.toLocaleString('en-AU')+' steps'};toast(TICKET_SVG+`<span>+${earned.length} token${earned.length>1?'s':''}! ${esc(earned.map(g=>nm[g]).join(', '))}</span>`)},calm.matches?0:420+(earned.length-1)*260+760)}
     fill(iso(new Date()));render()}
   catch(err){setStatus('Couldn’t save: '+(err&&err.message||err))}
   finally{$('saveBtn').disabled=false}
@@ -547,7 +562,7 @@ $('authForm').addEventListener('submit',async e=>{
 });
 $('signOut').addEventListener('click',async()=>{const t=token;keepToken(null);showSignedOut();if(sb&&t)sb.rpc('sign_out',{p_token:t}).then(()=>{},()=>{})});
 
-function showTokens(bump){const b=$('tokBtn');$('tokN').textContent=me.tokens;b.setAttribute('aria-label','Open slot machine, '+me.tokens+' token'+(me.tokens===1?'':'s'));if(bump){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}
+function showTokens(bump,display){const b=$('tokBtn');shownTokens=display??me.tokens;$('tokN').textContent=shownTokens;b.setAttribute('aria-label','Open slot machine, '+me.tokens+' token'+(me.tokens===1?'':'s'));if(bump){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}
 function showTarget(){$('targetEditor').hidden=true;renderGoals()}
 function openTargetEditor(g){
   editGoal=g;const ed=$('targetEditor'),inp=$('targetIn'),clr=$('targetClear');
@@ -585,11 +600,65 @@ function goalState(date){
 function renderGoals(){
   const date=$('fDate').value;if(!date)return;
   const PEN='<svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
-  $('goals').innerHTML=goalState(date).map(x=>{const cls=`goal${x.won?' won':x.met?' met':''}${x.g==='intake'&&!me.target?' unset':''}`,inner=`${x.won?TICKET_SVG:x.met?CHECK_SVG:''}${esc(x.label)}`;
+  const R=lastResult&&lastResult.date===date?lastResult:null;
+  $('goals').innerHTML=goalState(date).map(x=>{const r=R?R.res[x.g]:null,state=r==='hit'?' hit':r==='miss'?' miss':x.won?' won':x.met?' met':'';
+    const cls=`goal${state}${R&&R.anim&&r?' pop':''}${x.g==='intake'&&!me.target?' unset':''}`,icon=r==='hit'||x.won?(x.won?TICKET_SVG:CHECK_SVG):r==='miss'?CROSS_SVG:x.met?CHECK_SVG:'';
+    const inner=`${icon}${esc(x.label)}`,delay=R&&R.anim?` style="animation-delay:${['intake','sleep','steps'].indexOf(x.g)*110}ms"`:'';
     const open=!$('targetEditor').hidden&&editGoal===x.g;
-    return `<button type="button" class="${cls}${open?' editing':''}" data-goal="${x.g}" aria-expanded="${open}" aria-label="${x.g==='intake'&&!me.target?'Set':'Edit'} ${x.g} goal">${inner}${PEN}</button>`}).join('');
+    return `<button type="button" class="${cls}${open?' editing':''}"${delay} data-goal="${x.g}" aria-expanded="${open}" aria-label="${x.g==='intake'&&!me.target?'Set':'Edit'} ${x.g} goal">${inner}${PEN}</button>`}).join('');
 }
-['fKj','fS','fSt','fDate'].forEach(id=>$(id).addEventListener('input',renderGoals));
+['fKj','fS','fSt','fDate'].forEach(id=>$(id).addEventListener('input',()=>{lastResult=null;renderGoals()}));
+// ---- Save celebration: bubbles go green/red, earned tokens fly into the token button ----
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+let actx=null;
+function sfx(kind,i){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
+    const t=actx.currentTime,g=actx.createGain();g.connect(actx.destination);
+    const tone=(f,st,dur,type,vol)=>{const o=actx.createOscillator(),v=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t+st);v.gain.setValueAtTime(0,t+st);v.gain.linearRampToValueAtTime(vol,t+st+.01);v.gain.exponentialRampToValueAtTime(.0001,t+st+dur);o.connect(v);v.connect(g);o.start(t+st);o.stop(t+st+dur+.02)};
+    if(kind==='coin'){const b=988*Math.pow(2,(i||0)*4/12);tone(b,0,.09,'square',.06);tone(b*1.5,.07,.28,'square',.06)}
+    else if(kind==='save'){tone(523,0,.12,'triangle',.12);tone(784,.08,.18,'triangle',.1)}
+    else if(kind==='miss'){tone(196,0,.18,'sawtooth',.04)}
+  }catch(e){}
+}
+function spark(x,y,dx,dy,col,dur){const d=document.createElement('div');d.className='spark';d.style.background=col;document.body.appendChild(d);
+  d.animate([{transform:`translate(${x}px,${y}px) scale(1)`,opacity:1},{transform:`translate(${x+dx}px,${y+dy}px) scale(.2)`,opacity:0}],{duration:dur,easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish=()=>d.remove()}
+function burst(x,y,n,cols){for(let k=0;k<n;k++){const a=Math.random()*Math.PI*2,r=24+Math.random()*34;spark(x,y,Math.cos(a)*r,Math.sin(a)*r,cols[k%cols.length],500+Math.random()*300)}}
+function flyToken(from,to,i,onArrive){
+  const el=document.createElement('div');el.className='flyTok';el.innerHTML=TICKET_SVG;document.body.appendChild(el);
+  const x0=from.left+from.width/2,y0=from.top+from.height/2,x1=to.left+to.width/2,y1=to.top+to.height/2;
+  const cx=(x0+x1)/2+(i%2?60:-60),cy=Math.min(y0,y1)-110-i*15,frames=[];
+  for(let k=0;k<=16;k++){const t=k/16,u=1-t,x=u*u*x0+2*u*t*cx+t*t*x1,y=u*u*y0+2*u*t*cy+t*t*y1,sc=t<.35?1+t*1.6:1.56-(t-.35)*1.3;
+    frames.push({transform:`translate(${x}px,${y}px) rotate(${t*540}deg) scale(${sc})`,offset:t})}
+  const anim=el.animate(frames,{duration:720,easing:'cubic-bezier(.45,0,.55,1)'});
+  const trail=setInterval(()=>{const r=el.getBoundingClientRect();spark(r.left+r.width/2,r.top+r.height/2,(Math.random()-.5)*16,8+Math.random()*14,Math.random()<.5?'#ffd21f':'#fff3b0',380)},28);
+  anim.onfinish=()=>{clearInterval(trail);el.remove();onArrive(x1,y1)};
+}
+function celebrate(date,doc,earned){
+  const res={},T=me.target,kj=doc.kj;
+  res.intake=T&&kj!=null?(kj>=T*.95&&kj<=T*1.05?'hit':'miss'):null;
+  res.sleep=doc.sleep!=null?(doc.sleep>me.sleepT?'hit':'miss'):null;
+  res.steps=doc.steps!=null?(doc.steps>=me.stepsT?'hit':'miss'):null;
+  lastResult={date,res,anim:true};renderGoals();
+  const btn=$('saveBtn');btn.classList.remove('saved');void btn.offsetWidth;btn.classList.add('saved');
+  sfx('save');if(Object.values(res).includes('miss')&&!Object.values(res).includes('hit'))setTimeout(()=>sfx('miss'),180);
+  if(navigator.vibrate)try{navigator.vibrate(earned.length?[18,40,18]:12)}catch(e){}
+  const rects={};$('goals').querySelectorAll('[data-goal]').forEach(c=>rects[c.dataset.goal]=c.getBoundingClientRect());
+  setTimeout(()=>{if(lastResult)lastResult.anim=false},1000);
+  const tb=$('tokBtn');
+  if(!earned.length)return;
+  if(calm.matches){showTokens(true);return}
+  earned.forEach((g,i)=>setTimeout(()=>{
+    const from=rects[g]||tb.getBoundingClientRect();
+    burst(from.left+from.width/2,from.top+from.height/2,8,['#ffd21f','#1f9d55','#fff']);
+    flyToken(from,tb.getBoundingClientRect(),i,(x,y)=>{
+      showTokens(true,shownTokens+1);sfx('coin',i);burst(x,y,14,['#ffd21f','#ffe680','#fff','#1f9d55']);
+      const plus=document.createElement('span');plus.className='plus';plus.textContent='+1';tb.appendChild(plus);setTimeout(()=>plus.remove(),950);
+      if(navigator.vibrate)try{navigator.vibrate(10)}catch(e){}
+      if(i===earned.length-1)showTokens(false);
+    });
+  },420+i*260));
+}
 $('goals').addEventListener('click',e=>{const c=e.target.closest('[data-goal]');if(!c)return;const g=c.dataset.goal;(!$('targetEditor').hidden&&editGoal===g)?showTarget():openTargetEditor(g)});
 $('tokBtn').addEventListener('click',()=>{$('slotTxt').textContent='You have '+me.tokens+' token'+(me.tokens===1?'':'s')+'. The slot machine is coming soon, so your tokens are saved until then.';$('slotDlg').hidden=false;$('slotClose').focus()});
 $('slotClose').addEventListener('click',()=>{$('slotDlg').hidden=true});
