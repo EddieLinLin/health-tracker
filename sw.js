@@ -1,7 +1,7 @@
 // Lets the app open quickly and install to the home screen.
 // Only the app's own files are cached; your data always comes live from Supabase.
-const CACHE = 'tracker-v10';
-const FILES = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'tracker-v11';
+const FILES = ['./', 'index.html', 'sprites.js','pixel.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

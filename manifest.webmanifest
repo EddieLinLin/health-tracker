@@ -1,12 +1,12 @@
 {
-  "name": "Health tracker",
-  "short_name": "Tracker",
+  "name": "IRLgotchi",
+  "short_name": "IRLgotchi",
   "description": "Log weight, intake, sleep score and steps, and see your weekly trend.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#b8f5d0",
+  "background_color": "#ffd6ea",
+  "theme_color": "#ff9fcf",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
