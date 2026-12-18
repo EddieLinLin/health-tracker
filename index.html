@@ -1813,7 +1813,7 @@ td.ok,td.warn,td.bad {
     <div class="reqList" id="playerList"><p>Loading…</p></div>
   </details>
   <details hidden id="localCurrency" open><summary>Currency · This browser</summary>
-  <p>Mesos and beauty coupons are shared on this browser. Admin spins are unlimited.</p>
+  <p>Mesos and beauty coupons are shared on this browser. Reel rolls cost the admin 1 token each, like everyone; admin salon coupons are unlimited.</p>
   <div class="admMeso"><label for="admCoupons">Standard coupons</label><input id="admCoupons" type="number" inputmode="numeric" min="0" step="1" form="goalEditorNoForm"><button type="button" class="pillBtn" id="admCouponSet">Set</button></div>
   <div class="admMeso"><label for="admPremium">Premium coupons</label><input id="admPremium" type="number" inputmode="numeric" min="0" step="1" form="goalEditorNoForm"><button type="button" class="pillBtn" id="admPremiumSet">Set</button></div>
   <div class="admMeso"><label for="admMesos">Mesos</label><input id="admMesos" type="number" inputmode="numeric" min="0" step="1" form="goalEditorNoForm"><button type="button" class="pillBtn" id="admMesoSet">Set</button></div>
@@ -1870,7 +1870,7 @@ td.ok,td.warn,td.bad {
     <button type="button" data-t="slot">Open token reel</button>
   </div>
   <h3>Token reel</h3>
-  <p>Opens the reel and spins with the result you pick.</p>
+  <p>Opens the reel set to the result you pick. Spinning costs 1 token per roll, the same as everyone.</p>
   <div class="admGrid" data-adm="reel">
     <button type="button" data-x="common">Force common</button>
     <button type="button" data-x="rare">Force rare</button>
@@ -2592,7 +2592,7 @@ td.ok,td.warn,td.bad {
   <div id="salonSpinRow"><button type="button" class="salonSpinBtn std" data-kind="std" disabled><span>Spin</span><span class="sChip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M9 6v12" stroke-dasharray="2 2"/><path d="M13 10l4 4M17 10l-4 4"/></svg><span id="salonStdN">0</span></span></button><button type="button" class="salonSpinBtn prem" data-kind="prem" disabled><span>Spin</span><span class="sChip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M9 6v12" stroke-dasharray="2 2"/><path d="M13 10l4 4M17 10l-4 4"/></svg><span id="salonPremN">0</span></span></button></div>
   <button type="button" class="rClose" id="rClose">Close</button>
   <div class="rOdds" id="rOdds"></div>
-  <p class="rNote" id="rNote">Free demo spins · Preview items without spending tokens or adding them to your inventory.</p>
+  <p class="rNote" id="rNote">Preview only · The character pack isn't loaded, so spins are free and nothing is added to your inventory.</p>
 </div>
 <dialog id="unlockShop" aria-labelledby="shopName" aria-describedby="shopHint">
   <div id="shopTier"></div>
@@ -2664,7 +2664,7 @@ td.ok,td.warn,td.bad {
   <div id="rewardTier"></div>
   <div id="rewardArt" aria-hidden="true"></div>
   <h2 id="rewardName"></h2>
-  <p id="rewardNote">Demo spin · Item not added to inventory</p>
+  <p id="rewardNote">Preview spin · Item not added to inventory</p>
   <form method="dialog"><button class="rClose" autofocus>Done</button></form>
   <div id="confetti" aria-hidden="true"></div>
 </dialog>
@@ -4582,11 +4582,11 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   function showTokens(bump, display) {
     if (!$('reel').hidden && !reel.spinning && !$('reward').open) {
       reelTokens();
-      $('rRes').textContent = rollLimit() ? 'Spin to reveal an item' : 'Earn a token to roll';
+      $('rRes').textContent = reelHint();
     }
     const b = $('tokBtn');
     shownTokens = display ?? me.tokens;
-    $('tokN').textContent = me.admin ? '∞' : shownTokens;
+    $('tokN').textContent = shownTokens;
     showCoupons();
     b.setAttribute('aria-label', 'Open slot machine, ' + me.tokens + ' token' + (me.tokens === 1 ? '' : 's'));
     if (bump) {
@@ -5114,8 +5114,12 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     return `<div class="rCard" data-i="${i}" style="--rc:${r.color}">${itemSvg(it)}<span class="t"><b>${esc(it.name)}</b><i>${r.label}</i></span></div>`
   }
 
+  // Everyone, the admin included, pays one account token per roll (server-side, migration 009).
+  // A preview reel (no inventory loaded) is free and awards nothing.
+  const reelPreview = () => !reelBag;
   function rollLimit() {
-    return me.admin ? 3 : Math.max(0, Math.min(3, Math.floor(Number(me.tokens) || 0)))
+    if (reelPreview()) return 3;
+    return Math.max(0, Math.min(3, Math.floor(Number(me.tokens) || 0)))
   }
   const lanes = [...document.querySelectorAll('#rWin .lane')];
   const rollOrder = [lanes[1], lanes[0], lanes[2]];
@@ -5170,25 +5174,33 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     fade.onfinish = () => lane.classList.remove('opening');
   }
 
+  function reelHint() {
+    if (reelPreview()) return 'Preview only: nothing is awarded';
+    if (owedSpin()) return 'Finish your paid spin';
+    return rollLimit() ? 'Each roll costs 1 token' : 'Earn a token to roll';
+  }
   function reelTokens() {
-    const limit = rollLimit();
-    reel.count = Math.min(reel.count || 1, limit);
+    const owed = owedSpin(), limit = owed ? owed.count : reel.spinning ? reel.count : rollLimit();
+    // A paid or unconfirmed spin keeps its roll count until it finishes.
+    reel.count = owed ? owed.count : reel.spinning ? reel.count : Math.min(reel.count || 1, limit);
     for (const b of $('rollCount').children) {
-      b.disabled = reel.spinning || +b.value > limit;
+      b.disabled = reel.spinning || reel.paying || !!owed || +b.value > limit;
       b.setAttribute('aria-pressed', +b.value === reel.count);
     }
     rollOrder.forEach((lane, i) => {
       setLaneLock(lane, i >= reel.count);
       lane.setAttribute('aria-hidden', i >= reel.count);
     });
-    $('rSpin').disabled = reel.spinning || !limit;
-    $('rSpinTxt').textContent = !limit ? 'No tokens' : reel.count > 1 ? 'Spin ×' + reel.count : 'Spin';
-    $('rTokN').textContent = me.admin ? '∞' : me.tokens;
-    $('rTokN').setAttribute('aria-label', me.admin ? 'Unlimited tokens' : me.tokens + ' tokens available');
+    $('rSpin').disabled = reel.spinning || reel.paying || !limit;
+    const cost = reelPreview() || owed?.paid ? '' : ' · ' + reel.count + ' token' + (reel.count > 1 ? 's' : '');
+    $('rSpinTxt').textContent = reel.spinning ? 'Spinning…' : reel.paying ? 'Paying…' : !limit ? 'No tokens' : owed ? (owed.paid ? 'Finish spin' : 'Retry spin') + (reel.count > 1 ? ' ×' + reel.count : '') + cost
+      : (reel.count > 1 ? 'Spin ×' + reel.count : 'Spin') + cost;
+    $('rTokN').textContent = me.tokens;
+    $('rTokN').setAttribute('aria-label', me.tokens + ' token' + (me.tokens === 1 ? '' : 's') + ' available');
   }
   $('rollCount').onclick = e => {
     const n = Number(e.target.value);
-    if (!reel.spinning && Number.isInteger(n) && n >= 1 && n <= rollLimit()) {
+    if (!reel.spinning && !reel.paying && !owedSpin() && Number.isInteger(n) && n >= 1 && n <= rollLimit()) {
       reel.count = n;
       reelTokens()
     }
@@ -5204,7 +5216,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     if (reel.spinning || $('tokBtn').disabled) return;
     reel.count = 1;
     reel.remaining = 0;
-    $('rRes').textContent = rollLimit() ? 'Spin to reveal an item' : 'Earn a token to roll';
+    $('rRes').textContent = reelHint();
     $('rOdds').innerHTML = ODDS.map(([k, w]) => `<span><i style="background:${SP.RARITY[k].color}"></i>${SP.RARITY[k].label} ${w}%</span>`).join('');
     reelTokens();
     setMuteUi();
@@ -5220,7 +5232,9 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   }
 
   function closeReel() {
-    if (reel.spinning) return;
+    if (reel.spinning || reel.paying) return;
+    reel.force = null;
+    reel.nearMiss = null;
     const modal = $('reel');
     modal.hidden = true;
     document.body.style.overflow = '';
@@ -5232,22 +5246,96 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     }
   }
 
-  function spinReel() {
-    if (reel.spinning || $('reel').hidden) return;
+  // One spin request per paid spin. It is kept in this browser until its prizes are awarded:
+  //  paid:false  sent but not confirmed (retry reuses the same id, so the server never charges twice)
+  //  paid:true   charged; the lanes still owe their prizes (survives a reload)
+  const owedKey = () => 'reel-pending-v1:' + (myName || '');
+  function owedSpin() {
+    try {
+      const o = JSON.parse(localStorage.getItem(owedKey()));
+      return o && typeof o.id === 'string' && o.count >= 1 && o.count <= 3 ? o : null
+    } catch {
+      return null
+    }
+  }
+  function setOwed(o) {
+    try {
+      if (o) localStorage.setItem(owedKey(), JSON.stringify(o));
+      else localStorage.removeItem(owedKey())
+    } catch {}
+  }
+  const newRequestId = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+  async function payForSpin(count) {
+    let o = owedSpin();
+    if (o?.paid) return o;
+    if (!o) {
+      o = {id: newRequestId(), count, paid: false};
+      setOwed(o)
+    }
+    const timeout = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000));
+    const {data, error} = await Promise.race([sb.rpc('spend_reel_tokens', {p_token: token, p_rolls: o.count, p_request: o.id}), timeout]);
+    if (error) throw error;
+    if (typeof data?.tokens === 'number') me.tokens = data.tokens;
+    if (!data?.charged) {
+      setOwed(null);
+      return null
+    }
+    o = {...o, paid: true};
+    setOwed(o);
+    return o
+  }
+  async function spinReel() {
+    if (reel.spinning || reel.paying || $('reel').hidden) return;
     if (!muted) sfx('tick');
     reelTokens();
-    if (!reel.count) return;
+    const count = reel.count;
+    if (!count) return;
+    if (!reelPreview()) {
+      reel.paying = true;
+      $('rClose').disabled = true;
+      reelTokens();
+      $('rRes').textContent = 'Paying ' + count + ' token' + (count > 1 ? 's' : '') + '…';
+      let paid = null;
+      try {
+        paid = await payForSpin(count)
+      } catch (err) {
+        reel.paying = false;
+        $('rClose').disabled = false;
+        if (signedOutErr(err)) {
+          setOwed(null);
+          keepToken(null);
+          closeReel();
+          showSignedOut();
+          return
+        }
+        reelTokens();
+        $('rRes').textContent = 'Couldn’t reach the server. No extra tokens will be taken: tap Retry spin.';
+        return
+      }
+      reel.paying = false;
+      showTokens();
+      if (!paid) {
+        $('rClose').disabled = false;
+        reelTokens();
+        $('rRes').textContent = 'Not enough tokens for ' + count + ' roll' + (count > 1 ? 's' : '') + '.';
+        return
+      }
+      reel.count = paid.count;
+    }
+    const lanesToSpin = reel.count;
     reel.spinning = true;
     $('rClose').disabled = true;
     reelTokens();
     $('rRes').textContent = 'Spinning…';
-    const active = rollOrder.slice(0, reel.count);
+    const active = rollOrder.slice(0, lanesToSpin);
     const start = performance.now();
     Promise.all(active.map((lane, i) => spinLane(lane, i, start))).then(wins => {
       $('rWin').classList.add('done');
       sfx('thunk');
       reel.prizes = wins.map(it => ({it, payout: reelBag && it.icon ? awardItem(it) : 0}))
       .sort((a, b) => rarestFirst(a.it, b.it));
+      // Prizes are in the bag now, so the paid spin is settled.
+      if (!reelPreview()) setOwed(null);
       revealNext();
     });
   }
@@ -5516,12 +5604,12 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       else if (navigator.vibrate) try {
         navigator.vibrate(it.rarity === 'common' ? 15 : [20, 50, 20])
       } catch (e){}
-      $('rRes').innerHTML = `<b style="color:${r.color}">${esc(it.name)}</b><span>${r.label} · ${reelBag && it.icon ? esc($('rewardNote').textContent) : 'Demo spin'}</span>`;
+      $('rRes').innerHTML = `<b style="color:${r.color}">${esc(it.name)}</b><span>${r.label} · ${reelBag && it.icon ? esc($('rewardNote').textContent) : 'Preview only'}</span>`;
       if (!reel.remaining) {
         reel.spinning = false;
         reelTokens();
         $('rClose').disabled = false;
-        $('rSpinTxt').textContent = 'Spin again'
+        if (rollLimit()) $('rSpinTxt').textContent = 'Spin again' + (reelPreview() ? '' : ' · ' + reel.count + ' token' + (reel.count > 1 ? 's' : ''))
       }
     }, 180);
   }
@@ -5676,17 +5764,14 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   };
   function initReelBag() {
     if (reelBag || !window.mapleStarter || !POOL.some(i => i.gear)) return;
-    const starters = ['Blue Flippers', 'Black Kitty', 'Witch Hat', 'Blue G-Wing Jetpack', 'Angel Halo'];
     try {
       reelBag = readReelBag();
     } catch {
       admMsg('The saved inventory could not be read. Its contents have been preserved.');
       return;
     }
-    reelBag ??= {
-      counts: Object.fromEntries(POOL.filter(i => starters.includes(i.name)).map(i => [i.id, 1])),
-      worn: {}
-    };
+    // New players start with every item locked. Existing inventories are kept as they are.
+    reelBag ??= {counts: {}, worn: {}};
     if (!Number.isSafeInteger(reelBag.mesos) || reelBag.mesos < 0) reelBag.mesos = 0;
     if (!Number.isSafeInteger(reelBag.coupons) || reelBag.coupons < 0) reelBag.coupons = 0;
     if (!Number.isSafeInteger(reelBag.premium) || reelBag.premium < 0) reelBag.premium = 0;
@@ -5696,9 +5781,8 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     $('localTools').hidden = false;
     $('fallbackTools').hidden = true;
     updateSalonAccess();
-    for (const item of POOL)if (item.gear?.clothes) reelBag.counts[item.id] ??= 1;
     saveReelBag();
-    $('rNote').textContent = 'Free demo spins · Duplicates earn mesos on this browser. Tap a lock in Char to spend them.';
+    $('rNote').textContent = '1 token per roll · Duplicates earn mesos on this browser. Tap a lock in Char to spend them.';
     INV_TABS.splice(0, INV_TABS.length, ['reel', 'All'], ['Top', 'Tops'], ['Bottom', 'Bottoms'], ['Overall', 'Overalls'], ['Cap', 'Hats'], ['Cape', 'Capes'], ['Shoes', 'Shoes'], ['Pet', 'Pets'], ['Weapon', 'Weapons'], ['Accessory', 'Accessories']);
     ch.slot = 'reel';
     showCoupons();
@@ -6504,13 +6588,12 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       return
     }
     if (b.dataset.i === 'lock') {
-      if (!confirm('Lock every item on this device? Basic clothes stay unlocked and anything worn is taken off.')) return;
+      if (!confirm('Lock every item on this device? Anything worn is taken off.')) return;
       reelBag.counts = {};
-      for (const it of POOL)if (it.gear?.clothes) reelBag.counts[it.id] = 1;
       reelBag.worn = {};
       saveReelBag();
       admRefreshChar();
-      admMsg('All items locked except the basic clothes.')
+      admMsg('All items locked, the same as a new player.')
     }
   });
   function admToggleLock(it) {
@@ -6688,7 +6771,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       if (['common', 'rare', 'epic', 'legendary'].includes(d.x)) reel.force = d.x; else reel.nearMiss = d.x === 'near';
       if (reel.nearMiss && !reel.force) reel.force = Math.random() < .5 ? 'common' : 'rare';
       openReel();
-      setTimeout(spinReel, 250)
+      $('rRes').textContent = 'Next spin: ' + (reel.force ? reel.force : '') + (reel.nearMiss ? ' near miss' : d.x === 'clean' ? 'no near miss' : '') + ' · 1 token per roll'
     }
   });
 
