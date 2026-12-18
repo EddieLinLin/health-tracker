@@ -2,3 +2,23 @@
 *.sql
 !supabase/schema.sql
 .env
+
+# Desktop sprite pack for local previews only
+/maple-local.js
+/starter-local.js
+/salon-local.js
+/icons/salon.png
+/coupons-local.js
+/salon-review.html
+/item-review.html
+
+# Local preview art, review tools and developer notes
+/icons/gift-sheet.png
+/icons/salon.svg
+/houses-preview.html
+/AGENTS.md
+/CLAUDE.md
+/build-salon.bat
+/tools/build-salon.mjs
+/release/
+fitness-backup-*.json
