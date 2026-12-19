@@ -57,13 +57,14 @@
     },
     // Month 1 boss. Every 4th round she jump-stomps her top-threat target (one-shots a normal player;
     // it penetrates armour and Guard; a parry halves it and caps it at 80% max HP). The round before, her cap glows.
-    // At 30% HP she enrages: stomps every 3rd round and each stomp also sends out party-wide damage.
+    // At 30% HP she enrages: no more single-target stomp. Every 3rd round she bounces on the spot and the
+    // Bounce Slam hits the whole party (armour, Guard and parry all reduce it).
     mushmom: {
       name: 'Mushmom',
       boss: true,
       enemies: [
         {id: 'mushmom', name: 'Mushmom', hp: 700, atk: 11, def: 3, spd: 6, colour: 'boss', boss: 'mushmom',
-          stomp: 190, enrageAt: 0.3, enragedEvery: 3, every: 4, radiate: 28},
+          stomp: 190, enrageAt: 0.3, enragedEvery: 3, every: 4, slam: 105},
       ],
     },
   };
@@ -108,7 +109,7 @@
     const enemies = enc.enemies.map(e => {
       const hp = Math.round(e.hp * scale);
       const out = {...e, side: 'enemy', hp, maxHp: hp, down: false, atk: Math.round(e.atk * scale)};
-      if (e.stomp) Object.assign(out, {stomp: Math.round(e.stomp * scale), radiate: Math.round(e.radiate * scale), enraged: false, nextStomp: e.every, tell: false});
+      if (e.stomp) Object.assign(out, {stomp: Math.round(e.stomp * scale), slam: Math.round(e.slam * scale), enraged: false, nextStomp: e.every, tell: false});
       return out;
     });
     for (const e of enemies) if (e.stomp) e.tell = e.nextStomp === 1;
@@ -180,7 +181,7 @@
             guarded = true;
           }
         }
-        if (target.parry && !opts.aoe) {
+        if (target.parry && (!opts.aoe || opts.slam)) {
           dmg *= opts.stomp ? 0.5 : 1 - RULES.parryCut;    // parry: blocks 75% of a normal hit, half of a stomp
           target.parry = false;
           parried = true;
@@ -199,7 +200,7 @@
       if (attacker.side === 'party') attacker.threat += dmg * (opts.threat || 1);
       const weak = type && target.weak === type, resist = type && target.resist === type;
       events.push({t: 'hit', by: attacker.id, on: target.id, dmg, crit, weak, resist, hp: target.hp, type, parried, guarded,
-        absorbed, aoe: !!opts.aoe, proc: !!opts.proc, stomp: !!opts.stomp, enemy: attacker.side === 'enemy'});
+        absorbed, aoe: !!opts.aoe, proc: !!opts.proc, stomp: !!(opts.stomp || opts.slam), enemy: attacker.side === 'enemy'});
       if (target.hp === 0) {
         if (target.side === 'party' && target.passive === 'phoenix' && !target.phoenixUsed) {
           target.phoenixUsed = true;
@@ -226,11 +227,16 @@
         if (!targets.length) break;
         const taunting = targets.filter(t => t.taunt);
         const target = (taunting.length ? taunting : targets).reduce((a, b) => (b.threat > a.threat ? b : a));
-        if (u.stomp && s.round === u.nextStomp) {
-          events.push({t: 'act', by: u.id, name: 'Jump Stomp', on: target.id, stomp: true, enraged: u.enraged});
+        if (u.stomp && s.round === u.nextStomp && u.enraged) {
+          // Enraged: no more single-target spike. She bounces on the spot and the slam hits the whole party.
+          // It's spread damage, so armour, Guard and a parry all reduce it as normal.
+          events.push({t: 'act', by: u.id, name: 'Bounce Slam', stomp: true, slam: true, enraged: true});
+          for (const t of alive(s.party)) hit(u, t, u.slam, null, {aoe: true, slam: true});
+          u.nextStomp = s.round + u.enragedEvery;
+        } else if (u.stomp && s.round === u.nextStomp) {
+          events.push({t: 'act', by: u.id, name: 'Jump Stomp', on: target.id, stomp: true});
           hit(u, target, u.stomp, null, {stomp: true});
-          if (u.enraged) for (const t of alive(s.party)) if (t !== target) hit(u, t, u.radiate, null, {aoe: true, stomp: true});
-          u.nextStomp = s.round + (u.enraged ? u.enragedEvery : u.every);
+          u.nextStomp = s.round + u.every;
         } else {
           events.push({t: 'act', by: u.id, name: 'Attack', on: target.id});
           hit(u, target, u.atk, null);
@@ -351,7 +357,7 @@
     const out = [];
     const line = (text, kind = '') => out.push({r: s.round, text, kind});
     for (const e of events) {
-      if (e.t === 'act') line(nm(e.by) + ' · ' + e.name + (e.on && e.stomp ? ' on ' + nm(e.on) : ''), e.stomp ? 'stomp' : '');
+      if (e.t === 'act') line(nm(e.by) + ' · ' + e.name + (e.slam ? ' (whole party)' : e.on && e.stomp ? ' on ' + nm(e.on) : ''), e.stomp ? 'stomp' : '');
       else if (e.t === 'hit') {
         const tags = [e.poison && 'spore poison', e.crit && 'critical', e.parried && 'parried', e.guarded && 'blocked', e.absorbed && e.absorbed + ' absorbed', e.weak && 'weak spot', e.resist && 'resisted', e.proc && 'spore burst'].filter(Boolean);
         line('   ' + e.dmg + ' damage to ' + nm(e.on) + (tags.length ? ' (' + tags.join(', ') + ')' : '') + ' → ' + e.hp + ' HP left', e.enemy ? 'hurt' : '');

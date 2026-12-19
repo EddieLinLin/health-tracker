@@ -791,7 +791,8 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
         await wait(520);
         shake(true);
         flash();
-        fx(ev.on, 'quake', '', 0.95);
+        if (ev.slam) for (const u of live.party.filter(u => !u.down)) fx(u.id, 'quake', '', 0.95);   // Bounce Slam: shockwave under everyone
+        else fx(ev.on, 'quake', '', 0.95);
       } else if (ev.t === 'act') {
         const el = unitEl(ev.by);
         showBanner(find(ev.by).name + ' · ' + ev.name);
