@@ -181,7 +181,7 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
 @keyframes fall{to{transform:translateY(700px) rotate(720deg)}}
 </style>
 <style>
-.lobby .card{padding:8px;margin-bottom:6px;border:1px solid #b9c5cf;border-radius:6px;background:#fff;font-size:12px;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+.lobby .card{padding:8px;margin-bottom:6px;border:1px solid #b9c5cf;border-radius:6px;background:#fff;font-size:12px;display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center}
 .lobby .card b{font-size:13px}
 .lobby .card small{display:block;color:#56697a}
 .lobby .btn{min-height:36px;padding:0 12px}
@@ -203,6 +203,8 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}
 .btn.warn{border-color:#8a1d1d;background:linear-gradient(#ff8f7a 0 50%,#d9412b 50%);text-shadow:0 1px 1px #6b1010}
 .why{font-size:12px;line-height:1.4;margin:4px 0;background:#fff;border:1px solid #c9d3db;border-radius:6px;padding:4px 8px}.why:empty{display:none}.why .stomp{color:#b0451a;font-weight:700}.why .ko{color:#c22}.why .hurt{color:#7a3b00}
+.xclose{flex:none;min-width:34px;height:34px;margin-left:6px;border-radius:50%;border:1px solid #8a1d1d;background:#fff;color:#c22;font:700 20px/1 inherit;padding:0 6px}
+.xclose.armed{border-radius:17px;font-size:12px;background:#d9412b;color:#fff}
 .linkbtn{background:none;border:0;color:#2d7fe0;text-decoration:underline;font:inherit;padding:2px 0;margin-bottom:6px}
 </style>
 </head>
@@ -423,7 +425,7 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
       const label = {lobby: 'Waiting in lobby', fighting: 'Fighting', won: 'Won', lost: 'Wiped out'};
       $('list').innerHTML = list.length ? list.map(b => `<div class="card"><div><b>${esc(b.leaderName)}'s party</b>
           <small>${b.members[0]?.loadout?.enc === 'mushmom' ? 'Mushmom' : 'Snail Patch'} · ${esc(b.members.map(m => m.name).join(', '))} · ${label[b.status]}${b.status === 'fighting' ? ' · round ' + (b.round + 1) : ''}</small></div>
-          <button class="btn${b.me ? '' : ' go'}" data-open="${esc(b.id)}">${b.me ? 'Open' : 'Join'}</button></div>`).join('')
+          <button class="btn${b.me ? '' : ' go'}" data-open="${esc(b.id)}">${b.me ? 'Open' : 'Join'}</button>${b.leader ? `<button class="xclose" data-close="${esc(b.id)}" title="Close party" aria-label="Close party">×</button>` : ''}</div>`).join('')
         : '<p class="empty">No battles yet. Create one, then ask your friend to open this page and join it.</p>';
     } catch (e) {
       $('list').innerHTML = `<p class="empty">${esc(e.message)}</p>`;
@@ -431,6 +433,22 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
   }
   $('refresh').onclick = refreshList;
   $('list').addEventListener('click', async e => {
+    const x = e.target.closest('[data-close]');
+    if (x) {
+      // Two taps on × closes your party for everyone.
+      if (x.dataset.armed !== '1') {
+        x.dataset.armed = '1';
+        x.textContent = 'Close?';
+        x.classList.add('armed');
+        setTimeout(() => { if (x.isConnected) { x.dataset.armed = ''; x.textContent = '×'; x.classList.remove('armed'); } }, 3000);
+        return;
+      }
+      x.disabled = true;
+      try {
+        await rpc('combat_test_delete', {p_token: token, p_battle: x.dataset.close});
+      } catch (err) { /* already gone */ }
+      return refreshList();
+    }
     const b = e.target.closest('[data-open]');
     if (!b) return;
     b.disabled = true;
@@ -642,7 +660,8 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
     el.querySelector('.ring.guard').classList.toggle('on', !!u.guard);
     el.querySelector('.ring.shield').classList.toggle('on', u.absorb > 0);
     el.querySelector('.ring.taunt').classList.toggle('on', !!u.taunt);
-    el.querySelector('.stat').innerHTML = u.hot ? '<i style="background:#2fae2f" title="Healing over time">+</i>' : '';
+    el.querySelector('.stat').innerHTML = (u.hot ? '<i style="background:#2fae2f" title="Healing over time">+</i>' : '')
+      + (u.dot ? '<i style="background:#8e44ad" title="Spore poison: -5% accuracy">☁</i>' : '');
   }
 
   const KIND_CLASS = {heal: 'heal', hot: 'heal', shield: 'def', guard: 'def', taunt: 'def', revive: 'go'};
@@ -675,9 +694,9 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
       $('whoHint').textContent = 'Choose an action';
       $('acts').innerHTML = C.choices(state, m.id).map(c => {
         const a = C.ABILITIES[c.ability];
-        const what = {heal: a.target === 'allAllies' ? 'Heal the whole party' : 'Heal an ally', hot: 'Heal over 3 rounds', guard: 'Take less damage this round',
-          taunt: 'Enemies must hit you', shield: 'Absorb shield on an ally', revive: 'Revive at 30% · once per fight'}[a.kind]
-          || (a.target === 'allEnemies' ? 'Hits all enemies' : (a.type ? a.type[0].toUpperCase() + a.type.slice(1) + ' damage' : '')) + (a.parry ? ' · half parry' : '') + (a.critBonus ? ' · high crit' : '');
+        const what = {heal: a.target === 'allAllies' ? 'Heal the whole party' : 'Heal an ally', hot: a.dot ? 'Ally: heal over time · Enemy: poison, −5% accuracy' : 'Heal over 3 rounds', guard: 'Take less damage this round',
+          taunt: 'Goes first · enemies must hit you', shield: 'Absorb shield on an ally', revive: 'Revive at 30% · once per fight'}[a.kind]
+          || (a.target === 'allEnemies' ? 'Hits all enemies' : (a.type ? a.type[0].toUpperCase() + a.type.slice(1) + ' damage' : '')) + (a.parry ? ' · parry' : '') + (a.critBonus ? ' · high crit' : '');
         return `<button class="btn ${c.ready ? KIND_CLASS[a.kind] || '' : 'grey'}" data-ab="${c.ability}"${c.ready ? '' : ' disabled'}>${esc(a.name)}<small>${c.ready ? what + (a.cd ? ' · cooldown ' + a.cd : '') : 'Ready in ' + c.cd}</small></button>`;
       }).join('') + (plan.length ? `<p class="plan" style="grid-column:1/-1">${plan.join('<br>')}</p>` : '');
     }
@@ -689,7 +708,8 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
     const ab = C.ABILITIES[b.dataset.ab];
     if (['self', 'allEnemies', 'allAllies'].includes(ab.target)) return choose({ability: b.dataset.ab});
     pending = b.dataset.ab;
-    const pool = ab.target === 'enemy' ? state.enemies.filter(u => !u.down) : ab.target === 'ally' ? state.party.filter(u => !u.down) : state.party.filter(u => u.down);
+    const pool = ab.target === 'enemy' ? state.enemies.filter(u => !u.down) : ab.target === 'ally' ? state.party.filter(u => !u.down)
+      : ab.target === 'any' ? [...state.party, ...state.enemies].filter(u => !u.down) : state.party.filter(u => u.down);
     if (pool.length === 1) return choose({ability: pending, target: pool[0].id});
     document.querySelectorAll('.unit').forEach(el => el.classList.remove('pick'));
     pool.forEach(u => unitEl(u.id)?.classList.add('pick'));
@@ -786,7 +806,8 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
       } else if (ev.t === 'hit') {
         const u = find(ev.on);
         u.hp = ev.hp;
-        if (ev.proc) fx(ev.on, 'spark', BURST('#ff9de2'));
+        if (ev.poison) fx(ev.on, 'spark', BURST('#b06ad9'));
+        else if (ev.proc) fx(ev.on, 'spark', BURST('#ff9de2'));
         else if (ev.enemy) fx(ev.on, ev.stomp ? 'crush' : 'spark', BURST(ev.stomp ? '#8a5a2e' : '#ff4d4d'));
         else if (ev.type === 'crush') {
           fx(ev.on, 'crush', BURST(ev.crit ? '#ff4d4d' : '#ffb62e'));
@@ -797,7 +818,7 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
         setHp(u);
         restart(unitEl(ev.on) || document.body, 'hurt');
         const tag = ev.parried ? 'PARRY' : ev.absorbed ? 'BLOCKED ' + ev.absorbed : ev.weak ? 'WEAK!' : ev.resist ? 'resisted' : ev.guarded ? 'guarded' : '';
-        number(ev.on, ev.dmg, (ev.crit ? 'crit ' : '') + (ev.enemy ? 'player ' : '') + (ev.aoe || ev.proc ? 'small' : ''), tag);
+        number(ev.on, ev.dmg, (ev.crit ? 'crit ' : '') + (ev.enemy ? 'player ' : '') + (ev.aoe || ev.proc || ev.poison ? 'small' : ''), ev.poison ? 'spores' : tag);
         await wait(ev.aoe ? 170 : 430);
       } else if (ev.t === 'miss') {
         number(ev.on, 'MISS', 'miss');
@@ -816,8 +837,10 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
         if (ev.what === 'shield') u.absorb = ev.amount;
         if (ev.what === 'taunt') u.taunt = true;
         if (ev.what === 'hot') u.hot = {};
+        if (ev.what === 'dot') u.dot = {};
         setStatus(u);
         if (ev.what === 'shield' || ev.what === 'hot') fx(ev.on, 'holy');
+        if (ev.what === 'dot') fx(ev.on, 'spark', BURST('#b06ad9'));
         await wait(330);
       } else if (ev.t === 'surrender') {
         showBanner(ev.by + ' surrendered');

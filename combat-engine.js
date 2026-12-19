@@ -8,8 +8,8 @@
     sword:   {name: 'Basic Sword', slot: 'main', hands: 1, abilities: ['slash']},
     staff:   {name: 'Standard Staff', slot: 'main', hands: 2, abilities: ['bash', 'minorMend']},
     mallet:  {name: 'Wooden Mallet', slot: 'main', hands: 2, abilities: ['smash', 'groundPound'], drop: true},
-    shield:  {name: 'Basic Shield', slot: 'off', abilities: ['guard']},
-    buckler: {name: 'Rusty Buckler', slot: 'off', abilities: ['shieldBash'], drop: true},
+    shield:  {name: 'Basic Shield', slot: 'off', abilities: ['guard', 'taunt']},
+    buckler: {name: 'Rusty Buckler', slot: 'off', abilities: ['shieldBash', 'taunt'], drop: true},
     robes:   {name: "Monk's Robes", slot: 'armour', bonus: {pie: 2}, drop: true},
     hide:    {name: 'Shoddy Hide Armour', slot: 'armour', bonus: {end: 2}, drop: true},
     // Mushmom loot
@@ -34,15 +34,15 @@
     smash:       {name: 'Smash', kind: 'damage', type: 'crush', power: 14, target: 'enemy'},
     groundPound: {name: 'Ground Pound', kind: 'damage', type: 'crush', power: 6, target: 'allEnemies', cd: 3},
     guard:       {name: 'Guard', kind: 'guard', target: 'self'},
-    shieldBash:  {name: 'Shield Bash', kind: 'damage', type: 'crush', power: 4, target: 'enemy', parry: true, threat: 3},
+    shieldBash:  {name: 'Shield Bash', kind: 'damage', type: 'crush', power: 4, target: 'enemy', parry: true, threat: 3, cd: 2},
     pickUp:      {name: 'Pick up', kind: 'revive', target: 'downed'},
-    sporeDust:   {name: 'Spore Dust', kind: 'hot', power: 5, turns: 3, target: 'ally'},
+    sporeDust:   {name: 'Spore Dust', kind: 'hot', power: 5, turns: 3, target: 'any', dot: 2},   // ally: heal over time; enemy: small damage over time and -5% accuracy
     fungalBloom: {name: 'Fungal Bloom', kind: 'heal', power: 9, target: 'allAllies', cd: 3},
     quickStab:   {name: 'Quick Stab', kind: 'damage', type: 'slash', power: 6, target: 'enemy'},
     backstab:    {name: 'Backstab', kind: 'damage', type: 'slash', power: 10, target: 'enemy', critBonus: 0.3, cd: 2},
     heavySwing:  {name: 'Heavy Swing', kind: 'damage', type: 'slash', power: 15, target: 'enemy'},
     cleave:      {name: 'Cleave', kind: 'damage', type: 'slash', power: 8, target: 'allEnemies', cd: 2},
-    taunt:       {name: 'Taunt', kind: 'taunt', target: 'self', cd: 3},
+    taunt:       {name: 'Taunt', kind: 'taunt', target: 'self', cd: 3, priority: 1},   // goes before everything else in the round
     blessing:    {name: 'Blessing', kind: 'shield', power: 12, target: 'ally', cd: 2},
   };
 
@@ -56,20 +56,20 @@
       ],
     },
     // Month 1 boss. Every 4th round she jump-stomps her top-threat target (one-shots a normal player;
-    // Guard barely helps, a half parry halves it). The round before, dust rises at her feet (no text).
+    // it penetrates armour and Guard; a parry halves it and caps it at 80% max HP). The round before, her cap glows.
     // At 30% HP she enrages: stomps every 3rd round and each stomp also sends out party-wide damage.
     mushmom: {
       name: 'Mushmom',
       boss: true,
       enemies: [
         {id: 'mushmom', name: 'Mushmom', hp: 700, atk: 11, def: 3, spd: 6, colour: 'boss', boss: 'mushmom',
-          stomp: 190, stompGuardCut: 0.15, enrageAt: 0.3, enragedEvery: 3, every: 4, radiate: 28},
+          stomp: 190, enrageAt: 0.3, enragedEvery: 3, every: 4, radiate: 28},
       ],
     },
   };
 
   const RULES = {miss: 0.05, variance: 0.20, weak: 1.5, resist: 0.75, guardCut: 0.4, guardThreat: 12,
-    critBase: 0.05, critPerDex: 0.01, critMult: 1.5, critMultPerDex: 0.02, healThreat: 0.5, pickUpHp: 0.3, blockCap: 0.8};
+    critBase: 0.05, critPerDex: 0.01, critMult: 1.5, critMultPerDex: 0.02, healThreat: 0.5, pickUpHp: 0.3, blockCap: 0.8, parryCut: 0.75, blindMiss: 0.05};
 
   // ---- Random numbers (seeded, so a round can be replayed exactly) ----------------------------
   function rng(seed) {
@@ -135,8 +135,10 @@
     const byId = id => s.party.find(u => u.id === id) || s.enemies.find(u => u.id === id);
 
     // Speed order: Dexterity for players, speed for enemies, ties broken randomly.
-    const turns = [...alive(s.party).map(p => ({u: p, spd: p.stats.dex + R()})),
-                   ...alive(s.enemies).map(e => ({u: e, spd: e.spd + R()}))].sort((a, b) => b.spd - a.spd);
+    // Priority abilities (Taunt) go before everyone, whatever their speed.
+    const prio = p => ABILITIES[actions[p.id]?.ability]?.priority || 0;
+    const turns = [...alive(s.party).map(p => ({u: p, pr: prio(p), spd: p.stats.dex + R()})),
+                   ...alive(s.enemies).map(e => ({u: e, pr: 0, spd: e.spd + R()}))].sort((a, b) => b.pr - a.pr || b.spd - a.spd);
 
     // Guard and parry last for the whole round, starting when the round begins.
     for (const p of s.party) {
@@ -155,7 +157,7 @@
     function hit(attacker, target, power, type, opts = {}) {
       if (target.down) return;
       let parried = false, guarded = false, absorbed = 0;
-      if (R() < RULES.miss) {
+      if (R() < RULES.miss + (attacker.dot ? RULES.blindMiss : 0)) {   // spores in the eyes: -5% accuracy
         events.push({t: 'miss', by: attacker.id, on: target.id});
         return;
       }
@@ -170,21 +172,24 @@
         dmg *= RULES.critMult + RULES.critMultPerDex * attacker.stats.dex;
       }
       if (target.side === 'party') {
-        dmg -= Math.floor(target.stats.str / 2) + target.armourDef;   // Strength and armour: flat defence
-        if (target.guard) {
-          dmg *= 1 - (opts.guardCut ?? RULES.guardCut);
-          guarded = true;
+        // Jump Stomp is penetrating: armour, Strength and Guard do nothing against it. Only a parry helps.
+        if (!opts.stomp) {
+          dmg -= Math.floor(target.stats.str / 2) + target.armourDef;   // Strength and armour: flat defence
+          if (target.guard) {
+            dmg *= 1 - RULES.guardCut;
+            guarded = true;
+          }
         }
-        if (target.parry) {
-          dmg *= 0.5;                                      // half parry: halves the next hit
+        if (target.parry && !opts.aoe) {
+          dmg *= opts.stomp ? 0.5 : 1 - RULES.parryCut;    // parry: blocks 75% of a normal hit, half of a stomp
           target.parry = false;
           parried = true;
         }
       } else dmg -= target.def;
       dmg = Math.max(1, Math.round(dmg));
-      // Big hits (Jump Stomp): a successful parry or block caps the hit at 80% of your max HP, so even a
-      // low-level tank survives it from full health and is rewarded for reading the tell.
-      if (opts.stomp && !opts.aoe && (parried || guarded)) dmg = Math.min(dmg, Math.floor(target.maxHp * RULES.blockCap));
+      // A parried stomp can't do more than 80% of your max HP, so even a low-level tank survives it
+      // from full health and is rewarded for reading the tell.
+      if (opts.stomp && parried) dmg = Math.min(dmg, Math.floor(target.maxHp * RULES.blockCap));
       if (target.absorb > 0) {                             // Blessing soaks damage first
         absorbed = Math.min(target.absorb, dmg);
         target.absorb -= absorbed;
@@ -223,7 +228,7 @@
         const target = (taunting.length ? taunting : targets).reduce((a, b) => (b.threat > a.threat ? b : a));
         if (u.stomp && s.round === u.nextStomp) {
           events.push({t: 'act', by: u.id, name: 'Jump Stomp', on: target.id, stomp: true, enraged: u.enraged});
-          hit(u, target, u.stomp, null, {guardCut: u.stompGuardCut, stomp: true});
+          hit(u, target, u.stomp, null, {stomp: true});
           if (u.enraged) for (const t of alive(s.party)) if (t !== target) hit(u, t, u.radiate, null, {aoe: true, stomp: true});
           u.nextStomp = s.round + (u.enraged ? u.enragedEvery : u.every);
         } else {
@@ -255,8 +260,14 @@
             events.push({t: 'heal', by: u.id, on: t.id, amount: healed, hp: t.hp, aoe: ab.target === 'allAllies'});
           }
         } else if (ab.kind === 'hot') {
-          const t = byId(a.target);
-          if (t && !t.down) {
+          let t = byId(a.target);
+          if (t && t.side === 'enemy' && t.down) t = alive(s.enemies)[0];
+          if (t && !t.down && t.side === 'enemy') {
+            // On an enemy: a small poison over 3 rounds, and the spores cut its accuracy by 5%.
+            t.dot = {amount: ab.dot + Math.floor(u.stats.pie / 3), turns: ab.turns, by: u.id};
+            u.threat += 3;
+            events.push({t: 'status', on: t.id, what: 'dot'});
+          } else if (t && !t.down) {
             t.hot = {amount: ab.power + u.stats.pie, turns: ab.turns, by: u.id};
             events.push({t: 'status', on: t.id, what: 'hot'});
           }
@@ -300,6 +311,21 @@
       events.push({t: 'heal', by: p.hot.by, on: p.id, amount: healed, hp: p.hp, tick: true});
       if (--p.hot.turns <= 0) p.hot = null;
     }
+    // Spore poison ticks on enemies (ignores defence; can finish an enemy off).
+    for (const e of s.enemies) {
+      if (s.over || e.down || !e.dot) continue;
+      const dmg = Math.min(e.dot.amount, e.hp);
+      e.hp -= dmg;
+      const by = s.party.find(p => p.id === e.dot.by);
+      if (by) by.threat += dmg;
+      events.push({t: 'hit', by: e.dot.by, on: e.id, dmg, hp: e.hp, tick: true, poison: true});
+      if (e.hp === 0) {
+        e.down = true;
+        e.dot = null;
+        events.push({t: 'down', on: e.id});
+        if (!alive(s.enemies).length) s.over = 'won';
+      } else if (--e.dot.turns <= 0) e.dot = null;
+    }
     for (const p of s.party) for (const k in p.cds) if (p.cds[k] > 0) p.cds[k]--;
     // The tell: dust at the boss's feet means she stomps next round.
     for (const e of s.enemies) if (e.stomp) e.tell = !e.down && e.nextStomp === s.round + 1;
@@ -327,12 +353,12 @@
     for (const e of events) {
       if (e.t === 'act') line(nm(e.by) + ' · ' + e.name + (e.on && e.stomp ? ' on ' + nm(e.on) : ''), e.stomp ? 'stomp' : '');
       else if (e.t === 'hit') {
-        const tags = [e.crit && 'critical', e.parried && 'parried', e.guarded && 'blocked', e.absorbed && e.absorbed + ' absorbed', e.weak && 'weak spot', e.resist && 'resisted', e.proc && 'spore burst'].filter(Boolean);
+        const tags = [e.poison && 'spore poison', e.crit && 'critical', e.parried && 'parried', e.guarded && 'blocked', e.absorbed && e.absorbed + ' absorbed', e.weak && 'weak spot', e.resist && 'resisted', e.proc && 'spore burst'].filter(Boolean);
         line('   ' + e.dmg + ' damage to ' + nm(e.on) + (tags.length ? ' (' + tags.join(', ') + ')' : '') + ' → ' + e.hp + ' HP left', e.enemy ? 'hurt' : '');
       } else if (e.t === 'miss') line('   missed ' + nm(e.on));
       else if (e.t === 'heal' && !e.amount) continue;
       else if (e.t === 'heal') line('   +' + e.amount + ' HP to ' + nm(e.on) + (e.tick ? ' (heal over time)' : ''), 'heal');
-      else if (e.t === 'status') line('   ' + nm(e.on) + ' · ' + {guard: 'guarding', shield: 'shielded for ' + e.amount, taunt: 'taunting', hot: 'healing over time'}[e.what]);
+      else if (e.t === 'status') line('   ' + nm(e.on) + ' · ' + {guard: 'guarding', shield: 'shielded for ' + e.amount, taunt: 'taunting', hot: 'healing over time', dot: 'poisoned by spores (-5% accuracy)'}[e.what]);
       else if (e.t === 'down') line('   ' + nm(e.on) + (s.party.some(u => u.id === e.on) ? ' was knocked out' : ' was defeated'), s.party.some(u => u.id === e.on) ? 'ko' : '');
       else if (e.t === 'revive') line('   ' + nm(e.by) + ' picked up ' + nm(e.on) + ' (' + e.hp + ' HP)', 'heal');
       else if (e.t === 'phoenix') line('   ' + nm(e.on) + ' rose again with the Phoenix Feather (' + e.hp + ' HP)', 'heal');
