@@ -1826,7 +1826,7 @@ td.ok,td.warn,td.bad {
   <details><summary>Access requests <span class="reqBadge" id="reqBadge" hidden></span></summary>
     <div class="reqList" id="reqList"><p>Loading…</p></div>
   </details>
-  <details open><summary>Players · Tokens &amp; PINs</summary>
+  <details open><summary>Players · Tokens, salon &amp; PINs</summary>
     <div class="reqList" id="playerList"><p>Loading…</p></div>
   </details>
   <details hidden id="localCurrency" open><summary>Currency · Your account</summary>
@@ -1841,6 +1841,17 @@ td.ok,td.warn,td.bad {
     <p id="backupStatus" role="status"></p>
   </details>
   <h2 class="sub">Test tools</h2>
+  <details id="announcements">
+    <summary>Announcements</summary>
+    <p id="noticeHelp">Send a popup to every approved account, including yours. Offline players see it when they return.</p>
+    <label>Title<input id="noticeTitle" maxlength="70" placeholder="What’s new"></label>
+    <label>Message<textarea id="noticeText" maxlength="1200" rows="5" placeholder="Share an update with players…"></textarea></label>
+    <div class="admGrid">
+      <button type="button" id="noticePreview">Preview</button>
+      <button type="button" id="noticeSend">Send to all</button>
+    </div>
+    <p id="noticeStatus" role="status"></p>
+  </details>
   <div class="admGrid">
     <button type="button" id="forceRefresh">Force refresh for all users</button>
   </div>
@@ -1936,6 +1947,13 @@ td.ok,td.warn,td.bad {
   <p id="invError" role="alert"></p>
   <div class="admGrid"><button type="button" id="cancelInv">Cancel</button><button id="saveInv">Reset items</button></div>
 </form></dialog>
+<dialog id="noticeDialog" aria-labelledby="noticeHeading" aria-describedby="noticeBody">
+  <small id="noticeLabel"></small>
+  <h2 id="noticeHeading"></h2>
+  <p id="noticeBody"></p>
+  <p id="noticeError" role="alert"></p>
+  <button type="button" class="pillBtn" id="noticeOK">Got it</button>
+</dialog>
 <dialog id="pinDialog" aria-labelledby="pinHeading">
 <form id="pinForm">
   <strong id="pinHeading"></strong>
@@ -1979,6 +1997,20 @@ td.ok,td.warn,td.bad {
 #admin .plRow b {
   grid-column: 1/-1
 }
+#admin .playerBalances {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 6px;
+}
+#admin .playerBalance {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 4px;
+  align-items: center;
+}
+#admin .playerBalance .tk {grid-column: 1/-1}
+#admin .playerBalance input {width: 100%; min-width: 0; box-sizing: border-box}
 #admin .plResets {
   grid-column: 1/-1;
   display: grid;
@@ -2054,7 +2086,20 @@ td.ok,td.warn,td.bad {
 #character .inv .opt[data-reel-id] img{width:40px;height:40px}
 #character .inv .opt svg.sprite{width:41px!important;height:54px!important}
 #admin .plTag{grid-column:1/-1;font-size:12px;font-weight:700;color:#f43787}
-#invDialog, #pinDialog {
+#announcements :is(input,textarea) {
+  display: block;
+  width: 100%;
+  margin: 5px 0 12px;
+  font-size: 16px;
+  resize: vertical;
+}
+#noticeDialog {max-height: 85dvh; overflow: auto; overflow-wrap: anywhere}
+#noticeDialog h2 {margin: 8px 0; text-transform: none}
+#noticeBody {white-space: pre-wrap; line-height: 1.5}
+#noticeLabel {font-weight: bold; letter-spacing: .08em}
+#noticeOK {width: 100%; min-height: 44px}
+#noticeError:empty, #noticeStatus:empty {display: none}
+#invDialog, #pinDialog, #noticeDialog {
   background: var(--pan);
   color: var(--ink);
   width: min(330px,92vw);
@@ -2062,7 +2107,7 @@ td.ok,td.warn,td.bad {
   border-radius: 8px;
   margin: auto
 }
-#invDialog::backdrop, #pinDialog::backdrop {
+#invDialog::backdrop, #pinDialog::backdrop, #noticeDialog::backdrop {
   background: #102033aa
 }
 #invDialog input, #pinDialog input {
@@ -6855,6 +6900,14 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     return `<button type="button" class="pillBtn" style="grid-column:1/-1" data-p="social" aria-pressed="${u.social_visible}" aria-label="Show ${esc(u.name)} on Social">Social: ${u.social_visible ? 'On' : 'Off'}</button>` +
       (u.needs_creation ? '<span class="plTag">Hidden until character creation</span>' : '');
   }
+  const playerBalances = {tokens: 'Reel tokens', coupons: 'Salon standard', premium: 'Salon premium'};
+  function balanceControls(u, ready) {
+    return '<div class="playerBalances">' + Object.entries(playerBalances).map(([key, label]) =>
+      `<div class="playerBalance"><span class="tk">${label}</span>
+        <input type="number" inputmode="numeric" min="0" max="9999" step="1" placeholder="—" value="${Number.isInteger(u[key]) ? u[key] : ''}" aria-label="${esc(u.name)}’s ${label}" form="goalEditorNoForm"${ready ? '' : ' disabled'}>
+        <button type="button" class="pillBtn" data-p="${key}" aria-label="Set ${esc(u.name)}’s ${label}"${ready ? '' : ' disabled'}>Set</button></div>`
+    ).join('') + '</div>';
+  }
   function renderPlayers(us, self) {
     if (!us) {
       $('playerList').innerHTML = '<p>Couldn’t load players.</p>';
@@ -6868,8 +6921,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     const own = self ? `<div class="reqRow plRow" data-id="${esc(self.id)}" data-name="${esc(self.name)}"><b>My character</b><div class="plResets">${socialControl(self)}</div></div>` : '';
     const ready = !act.length || act.some(u => 'tokens' in u);
     $('playerList').innerHTML = own + (ready ? '' : '<p>Needs the database update before tokens and PINs can be changed.</p>') + act.map(u => `<div class="reqRow plRow" data-id="${esc(u.id)}" data-name="${esc(u.name)}"><b>${esc(u.name)}</b>
-    <span class="tk">Tokens</span><input type="number" inputmode="numeric" min="0" max="9999" step="1" value="${ready ? Number(u.tokens) || 0 : ''}" aria-label="${esc(u.name)}’s tokens" form="goalEditorNoForm"${ready ? '' : ' disabled'}>
-    <button type="button" class="pillBtn" data-p="tokens"${ready ? '' : ' disabled'}>Set</button><div class="plResets"><button type="button" class="pillBtn no" data-p="pin"${ready ? '' : ' disabled'}>Reset PIN</button><button type="button" class="pillBtn no" data-p="inv">Reset items</button>${socialControl(u)}${u.remake_requested ? `<span class="plTag">${esc(u.name)} asked to remake their character</span><button type="button" class="pillBtn" data-p="remake-yes">Approve remake</button><button type="button" class="pillBtn no" data-p="remake-no">Decline</button>` : ''}</div></div>`).join('');
+    ${balanceControls(u, ready)}<div class="plResets"><button type="button" class="pillBtn no" data-p="pin"${ready ? '' : ' disabled'}>Reset PIN</button><button type="button" class="pillBtn no" data-p="inv">Reset items</button>${socialControl(u)}${u.remake_requested ? `<span class="plTag">${esc(u.name)} asked to remake their character</span><button type="button" class="pillBtn" data-p="remake-yes">Approve remake</button><button type="button" class="pillBtn no" data-p="remake-no">Decline</button>` : ''}</div></div>`).join('');
   }
   $('playerList').addEventListener('click', async e => {
     const b = e.target.closest('[data-p]');
@@ -6921,18 +6973,25 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       $('newPin').focus();
       return;
     }
-    const v = row.querySelector('input').valueAsNumber;
+    const key = b.dataset.p;
+    if (!Object.hasOwn(playerBalances, key)) return;
+    const input = b.closest('.playerBalance').querySelector('input');
+    const v = input.valueAsNumber;
     if (!Number.isInteger(v) || v < 0 || v > 9999) return admMsg('Enter a whole number from 0 to 9,999.');
-    b.disabled = true;
+    b.disabled = input.disabled = true;
     try {
-      const {data, error} = await sb.rpc('admin_set_tokens', {p_token: token, p_profile: id, p_tokens: v});
-      if (error || data?.error || data?.tokens !== v) throw Error();
-      admMsg(nm + ' now has ' + v + ' tokens.');
-      loadRequests();
+      const target = {p_token: token, p_profile: id};
+      const {data, error} = key === 'tokens'
+        ? await sb.rpc('admin_set_tokens', {...target, p_tokens: v})
+        : await sb.rpc('admin_set_wallet', {...target, p_mesos: null,
+            p_coupons: key === 'coupons' ? v : null, p_premium: key === 'premium' ? v : null});
+      if (error || data?.error || data?.[key] !== v) throw Error();
+      input.value = String(v);
+      admMsg(playerBalances[key] + ' set to ' + v + ' for ' + nm + '.');
     } catch {
-      admMsg('Could not save tokens. Refresh and retry.')
+      admMsg('Could not save the balance. Refresh and retry.');
     } finally {
-      b.disabled = false
+      b.disabled = input.disabled = false;
     }
   });
   $('cancelInv').onclick = () => $('invDialog').close();
@@ -7171,8 +7230,75 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   // ---- Admin test lab ----
   // Per-tab baseline so one open tab cannot consume another tab's refresh.
   let refreshWatch = null;
+  const noticeDialog = $('noticeDialog');
+  const noticeAudience = window.sandboxState ? 'approved sandbox accounts' : 'approved accounts';
+  if (window.sandboxState) $('noticeHelp').textContent = 'Sandbox only. Send to the test accounts, including yours.';
+  function displayNotice(notice) {
+    noticeDialog.dataset.id = notice.id || '';
+    $('noticeLabel').textContent = notice.id ? 'ANNOUNCEMENT' : 'PREVIEW · NOT SENT';
+    $('noticeHeading').textContent = notice.title;
+    $('noticeBody').textContent = notice.message;
+    $('noticeError').textContent = '';
+    $('noticeOK').textContent = notice.id ? 'Got it' : 'Back to editing';
+    $('noticeOK').disabled = false;
+    noticeDialog.showModal();
+    noticeDialog.scrollTop = 0;
+  }
+  function readNotice() {
+    const title = $('noticeTitle').value.trim(), message = $('noticeText').value.trim();
+    $('noticeStatus').textContent = '';
+    if (title && message) return {title, message};
+    $('noticeStatus').textContent = 'Enter a title and message first.';
+    $(title ? 'noticeText' : 'noticeTitle').focus();
+  }
+  $('noticePreview').onclick = () => {
+    const draft = me.admin && readNotice();
+    if (draft) displayNotice(draft);
+  };
+  $('noticeSend').onclick = async () => {
+    const watch = refreshWatch, draft = me.admin && readNotice();
+    if (!watch || !draft || !confirm('Send “' + draft.title + '” to all ' + noticeAudience + ', including you?')) return;
+    const controls = ['noticeSend','noticePreview','noticeTitle','noticeText'];
+    controls.forEach(id => $(id).disabled = true);
+    try {
+      const {data, error} = await sb.rpc('admin_announce', {
+        p_token: watch.session, p_id: newRequestId(), p_title: draft.title, p_message: draft.message
+      });
+      if (watch !== refreshWatch) return;
+      if (error || !Number.isInteger(data) || data < 1) throw Error();
+      $('noticeTitle').value = $('noticeText').value = '';
+      $('noticeStatus').textContent = 'Sent to ' + data + (data === 1 ? ' account.' : ' accounts.');
+      checkRefresh();
+    } catch {
+      if (watch === refreshWatch) $('noticeStatus').textContent = 'Delivery unconfirmed. Check for your popup before resending.';
+    } finally {
+      controls.forEach(id => $(id).disabled = false);
+    }
+  };
+  noticeDialog.oncancel = e => {
+    if (noticeDialog.dataset.id) e.preventDefault();
+  };
+  $('noticeOK').onclick = async () => {
+    const watch = refreshWatch, id = noticeDialog.dataset.id;
+    if (!id) return noticeDialog.close();
+    if (!watch) return;
+    $('noticeOK').disabled = true;
+    try {
+      const {data, error} = await sb.rpc('ack_announcement', {p_token: watch.session, p_id: id});
+      if (watch !== refreshWatch) return;
+      if (error || data !== true) throw Error();
+      noticeDialog.close();
+      checkRefresh();
+    } catch {
+      if (watch !== refreshWatch) return;
+      $('noticeOK').disabled = false;
+      $('noticeError').textContent = 'Couldn’t confirm. Check your connection and try again.';
+    }
+  };
   function stopRefreshWatch() {
     clearTimeout(refreshWatch?.timer);
+    if (noticeDialog.open) noticeDialog.close();
+    $('noticeTitle').value = $('noticeText').value = $('noticeStatus').textContent = '';
     refreshWatch = null;
   }
   function watchRefresh() {
@@ -7188,15 +7314,18 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     watch.checking = true;
     try {
       if (!watch.pending) {
-        const {data, error} = await sb.rpc('get_refresh_revision', {p_token: watch.session});
-        if (!active() || error || !Number.isSafeInteger(data)) return;
-        if (watch.revision === null) watch.revision = data;
-        if (data > watch.revision) watch.pending = true;
+        const {data, error} = await sb.rpc('get_app_updates', {p_token: watch.session});
+        if (!active() || error || !Number.isSafeInteger(data?.revision)) return;
+        if (watch.revision === null) watch.revision = data.revision;
+        if (data.revision > watch.revision) watch.pending = true;
+        if (!document.hidden && !noticeDialog.open && data.notice && $('reel').hidden &&
+            !document.querySelector('dialog[open]')) displayNotice(data.notice);
+        else if (noticeDialog.open && noticeDialog.dataset.id && noticeDialog.dataset.id !== data.notice?.id) noticeDialog.close();
       }
       if (!watch.pending) return;
       await Promise.allSettled([wornSave, salonSave]);
       if (!active() || document.hidden || navigator.onLine === false) return;
-      if (logDirty || tEdit || $('saveBtn').disabled || !$('reel').hidden ||
+      if (logDirty || tEdit || $('noticeTitle').value || $('noticeText').value || $('saveBtn').disabled || !$('reel').hidden ||
           document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select')) {
         if (!watch.notified) {
           toast('<span>Refresh pending. Finish your current task first.</span>');
