@@ -69,7 +69,7 @@
   };
 
   const RULES = {miss: 0.05, variance: 0.20, weak: 1.5, resist: 0.75, guardCut: 0.4, guardThreat: 12,
-    critBase: 0.05, critPerDex: 0.01, critMult: 1.5, critMultPerDex: 0.02, healThreat: 0.5, pickUpHp: 0.3};
+    critBase: 0.05, critPerDex: 0.01, critMult: 1.5, critMultPerDex: 0.02, healThreat: 0.5, pickUpHp: 0.3, blockCap: 0.8};
 
   // ---- Random numbers (seeded, so a round can be replayed exactly) ----------------------------
   function rng(seed) {
@@ -112,7 +112,7 @@
       return out;
     });
     for (const e of enemies) if (e.stomp) e.tell = e.nextStomp === 1;
-    return {encounter: encounterId, round: 0, party, enemies, pickUpUsed: false, seed: seed >>> 0, over: null, scale};
+    return {encounter: encounterId, round: 0, party, enemies, pickUpUsed: false, seed: seed >>> 0, over: null, scale, log: []};
   }
 
   // Which actions a member may choose this round.
@@ -144,6 +144,7 @@
       p.parry = false;
       const a = actions[p.id];
       p.taunt = false;
+      if (!p.down && a && ABILITIES[a.ability]?.parry) p.parry = true;   // a parry is ready from the start of the round
       if (!p.down && a && ABILITIES[a.ability]?.kind === 'guard') {
         p.guard = true;
         p.threat += RULES.guardThreat;
@@ -181,6 +182,9 @@
         }
       } else dmg -= target.def;
       dmg = Math.max(1, Math.round(dmg));
+      // Big hits (Jump Stomp): a successful parry or block caps the hit at 80% of your max HP, so even a
+      // low-level tank survives it from full health and is rewarded for reading the tell.
+      if (opts.stomp && !opts.aoe && (parried || guarded)) dmg = Math.min(dmg, Math.floor(target.maxHp * RULES.blockCap));
       if (target.absorb > 0) {                             // Blessing soaks damage first
         absorbed = Math.min(target.absorb, dmg);
         target.absorb -= absorbed;
@@ -241,7 +245,6 @@
             if (next) list.push(next);
           }
           for (const t of list) hit(u, t, ab.power, ab.type, {aoe: ab.target === 'allEnemies', critBonus: ab.critBonus, threat: ab.threat});
-          if (ab.parry) u.parry = true;
         } else if (ab.kind === 'heal') {
           const list = ab.target === 'allAllies' ? alive(s.party) : [byId(a.target)].filter(t => t && !t.down);
           for (const t of list) {
@@ -302,7 +305,42 @@
     for (const e of s.enemies) if (e.stomp) e.tell = !e.down && e.nextStomp === s.round + 1;
     if (!s.over && !alive(s.party).length) s.over = 'lost';
     events.push({t: 'end', over: s.over});
+    s.log = (s.log || []).concat(describe(s, events)).slice(-600);
     return {state: s, events};
+  }
+
+  // Give up the fight: the party loses, nothing else changes.
+  function surrender(state, who) {
+    const s = structuredClone(state);
+    s.over = 'lost';
+    const events = [{t: 'surrender', by: who || 'The party'}, {t: 'end', over: 'lost'}];
+    s.log = (s.log || []).concat([{r: s.round + 1, text: (who || 'The party') + ' surrendered.', kind: 'ko'}]);
+    s.round++;
+    return {state: s, events};
+  }
+
+  // ---- Battle log: readable lines for each round, kept in the state ------------------------------
+  function describe(s, events) {
+    const nm = id => (s.party.find(u => u.id === id) || s.enemies.find(u => u.id === id))?.name || id;
+    const out = [];
+    const line = (text, kind = '') => out.push({r: s.round, text, kind});
+    for (const e of events) {
+      if (e.t === 'act') line(nm(e.by) + ' · ' + e.name + (e.on && e.stomp ? ' on ' + nm(e.on) : ''), e.stomp ? 'stomp' : '');
+      else if (e.t === 'hit') {
+        const tags = [e.crit && 'critical', e.parried && 'parried', e.guarded && 'blocked', e.absorbed && e.absorbed + ' absorbed', e.weak && 'weak spot', e.resist && 'resisted', e.proc && 'spore burst'].filter(Boolean);
+        line('   ' + e.dmg + ' damage to ' + nm(e.on) + (tags.length ? ' (' + tags.join(', ') + ')' : '') + ' → ' + e.hp + ' HP left', e.enemy ? 'hurt' : '');
+      } else if (e.t === 'miss') line('   missed ' + nm(e.on));
+      else if (e.t === 'heal' && !e.amount) continue;
+      else if (e.t === 'heal') line('   +' + e.amount + ' HP to ' + nm(e.on) + (e.tick ? ' (heal over time)' : ''), 'heal');
+      else if (e.t === 'status') line('   ' + nm(e.on) + ' · ' + {guard: 'guarding', shield: 'shielded for ' + e.amount, taunt: 'taunting', hot: 'healing over time'}[e.what]);
+      else if (e.t === 'down') line('   ' + nm(e.on) + (s.party.some(u => u.id === e.on) ? ' was knocked out' : ' was defeated'), s.party.some(u => u.id === e.on) ? 'ko' : '');
+      else if (e.t === 'revive') line('   ' + nm(e.by) + ' picked up ' + nm(e.on) + ' (' + e.hp + ' HP)', 'heal');
+      else if (e.t === 'phoenix') line('   ' + nm(e.on) + ' rose again with the Phoenix Feather (' + e.hp + ' HP)', 'heal');
+      else if (e.t === 'enrage') line(nm(e.on) + ' is enraged!', 'stomp');
+      else if (e.t === 'idle') line(nm(e.by) + ' did nothing');
+      else if (e.t === 'end' && e.over) line(e.over === 'won' ? 'Victory!' : 'The party was wiped out.', e.over === 'won' ? 'heal' : 'ko');
+    }
+    return out;
   }
 
   // 20% chance per player per cleared encounter; a duplicate becomes 5 mesos.
@@ -322,5 +360,5 @@
   }
   const bossScale = clears => 1 + 0.3 * clears;
 
-  root.Combat = {BOSS_POOL, rollBossLoot, bossScale, ITEMS, ABILITIES, ENCOUNTERS, RULES, TRASH_LOOT, newBattle, choices, resolveRound, rollLoot, statsFor};
+  root.Combat = {BOSS_POOL, rollBossLoot, bossScale, ITEMS, ABILITIES, ENCOUNTERS, RULES, TRASH_LOOT, newBattle, choices, resolveRound, surrender, rollLoot, statsFor};
 })(typeof window !== 'undefined' ? window : globalThis);
