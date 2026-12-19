@@ -6061,10 +6061,11 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     {name: 'Ghostly', hex: '#f1f3f7', m: '.32 .6 .12 0 .06  .32 .6 .12 0 .07  .32 .6 .12 0 .1'},
     {name: 'Fair', hex: '#ffe2c9', m: '1 0 0 0 .02  0 .97 0 0 .02  0 0 .94 0 0'},
   ];
+  let skinFilterSerial = 0;
   function skinRoot(root, skin) {
     const tone = SKINS[skin];
     if (!root || !tone?.m) return;
-    const id = 'skinTone' + skin;
+    const id = 'skinTone' + (++skinFilterSerial);
     if (!root.querySelector('#' + id)) root.insertAdjacentHTML('afterbegin', `<defs><filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${tone.m}  0 0 0 1 0"/></filter></defs>`);
     root.querySelectorAll('[data-body],[data-arm],[data-layer="Hd"]').forEach(e => e.setAttribute('filter', `url(#${id})`));
   }
@@ -7523,8 +7524,11 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   let socialRequest = 0;
   // The complete walk poses use a different base palette. Convert to the starter
   // palette first, then apply the player's usual skin filter.
-  function walkingSprite(original, player, index) {
-    const svg = original.cloneNode(true);
+  function walkingSprite(original, player, index, svg) {
+    // A filter in the hidden idle SVG cannot paint the walking head.
+    // Keep every skin reference inside the visible sprite.
+    svg.querySelectorAll('filter[id^="skinTone"]').forEach(filter => filter.remove());
+    skinRoot(svg, player.skin);
     const id = 'walkBase' + index;
     svg.insertAdjacentHTML('afterbegin', `<defs><filter id="${id}" color-interpolation-filters="sRGB">
       <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 1 0 0 0  0 0 0 1 0"/>
@@ -7574,6 +7578,8 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   }
   function socialWalk(node, player, spot, index) {
     const idle = node.querySelector('svg');
+    // Snapshot the neutral pose before blinking and idle offsets begin.
+    const neutral = idle.cloneNode(true);
     let direction = index % 2 ? 1 : -1;
     function stroll() {
       if (!node.isConnected) return;
@@ -7581,7 +7587,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
         setTimeout(stroll, 2000);
         return
       }
-      const walk = walkingSprite(idle, player, index);
+      const walk = walkingSprite(idle, player, index, neutral.cloneNode(true));
       idle.style.display = 'none';
       const distance = spot.range * (.7 + .3 * Math.random());
       const duration = Math.max(620, distance * 10);
