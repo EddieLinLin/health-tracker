@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Combat prototype · Snail Patch</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#1d2a36;--pan:#eef2f5;--metal:linear-gradient(#4b5b69,#2a3642 45%,#1b252f);--cyan:linear-gradient(#5fd3f3,#1fa3d3);
+  --frO:#0f1a24;--frHi:#a9b8c4;--frD:#0c151d;--px:Tahoma,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#7fc4ec linear-gradient(#7fc4ec,#d6eefb);color:var(--ink);font-family:var(--px);-webkit-tap-highlight-color:transparent}
+.app{display:flex;flex-direction:column;height:100dvh;max-width:560px;margin:auto;padding:calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 8px)}
+.frame{display:flex;flex-direction:column;flex:1;min-height:0;background:var(--pan);border:1px solid var(--frO);border-radius:6px;
+  box-shadow:inset 0 0 0 1px var(--frHi),inset 0 0 0 5px #394550,inset 0 0 0 6px #768591,inset 0 0 0 7px var(--frD),0 2px 5px #07172570;padding:0 12px 10px}
+h1{margin:0 -12px 10px;padding:8px 10px 7px;border-radius:5px 5px 0 0;background:var(--metal);color:#ffef74;text-shadow:0 1px 1px #000;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+h1 small{color:#cfe2ee;font-size:11px;font-weight:700}
+.sub{margin:8px 0 5px;padding:4px 8px;border:1px solid #147791;border-radius:2px;background:var(--cyan);color:#fff;text-shadow:0 1px 1px #005172;font-size:11px;font-weight:700;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.sub label{text-transform:none;display:flex;gap:4px;align-items:center}
+button{font:700 12px var(--px);cursor:pointer}
+.btn{min-height:40px;border-radius:6px;border:1px solid #0d3c78;color:#fff;background:linear-gradient(#6fb6ff 0 50%,#2d7fe0 50%);text-shadow:0 1px 1px #0d3c78}
+.btn.go{border-color:#6b3d00;background:linear-gradient(#ffcf5a 0 50%,#f08a00 50%);text-shadow:0 1px 1px #6b3d00}
+.btn.heal{border-color:#1c6b1c;background:linear-gradient(#8ff08a 0 50%,#2fae2f 50%);text-shadow:0 1px 1px #1c6b1c}
+.btn.def{border-color:#3b3f8a;background:linear-gradient(#b9a8ff 0 50%,#6a5be0 50%);text-shadow:0 1px 1px #3b3f8a}
+.btn.grey{border-color:#7b8a96;color:#2b3a46;background:linear-gradient(#fff 0 50%,#dde4ea 50%);text-shadow:none}
+.btn:disabled{opacity:.45;cursor:default}
+.scroll{flex:1;min-height:0;overflow:auto}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+[hidden]{display:none!important}
+.rotate{display:none}
+@media (orientation:landscape) and (max-height:500px){.rotate{display:grid;position:fixed;inset:0;z-index:50;place-items:center;background:#0b1620e6;color:#ffef74;font:700 16px var(--px);text-align:center;padding:20px}}
+select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #b9c5cf;border-radius:6px;background:#fff;color:var(--ink);margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="rotate">Turn your phone upright to play.</div>
+<div class="app">
+
+<style>
+.member{display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:start;padding:6px;margin-bottom:6px;border:1px solid #b9c5cf;border-radius:6px;background:#fff}
+.member.off{opacity:.5}
+.member .face{width:72px;height:84px;display:grid;place-items:end center;overflow:hidden;background:linear-gradient(#59abe1,#c4edff 55%,#8dc96f 56%);border-radius:4px}
+.member .face svg{height:96%;width:auto;image-rendering:pixelated;transform:scaleX(-1);overflow:visible}
+.member .top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.member .top b{font-size:13px}
+.member label{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:4px;font-size:10px;font-weight:700;text-transform:uppercase;color:#56697a;margin-top:3px}
+.member select,.member input{width:100%;min-height:26px;font:700 12px var(--px);border:1px solid #b9c5cf;border-radius:4px;background:#f6f9fb;color:var(--ink)}
+.member .abil{font-size:10px;color:#56697a;margin-top:3px}
+.stash{font-size:12px;line-height:1.5}
+.note{font-size:11px;color:#56697a;margin:6px 0}
+</style>
+<div class="frame" id="loadout">
+  <h1>Party loadout <small>Prototype · stand-in art</small></h1>
+  <div class="scroll">
+    <div class="sub">Encounter</div>
+    <select class="enc" id="encSel"><option value="snails">Snail Patch (trash)</option><option value="mushmom">Mushmom (boss)</option></select>
+    <div class="sub">Party (1–3 players) <label><input type="checkbox" id="testArmoury"> Test armoury</label></div>
+    <div id="members"></div>
+    <div class="sub">Stash</div>
+    <div class="stash" id="stash"></div>
+    <p class="note">Starter kit: Basic Sword, Basic Shield, Standard Staff. Trash drops (20% per player per clear): Wooden Mallet, Rusty Buckler, Monk's Robes, Shoddy Hide Armour. Test armoury adds the Mushmom loot and test pieces (dagger, greatsword, tower shield, holy tome, chain mail, trinkets). You play every party member in turn.</p>
+  </div>
+  <div class="row2"><button class="btn grey" id="resetStash">Reset stash</button><button class="btn go" id="enter">Enter</button></div>
+</div>
+
+<style>
+.field{--horizon:34%;position:relative;flex:1;min-height:200px;border-radius:5px;overflow:hidden;border:1px solid #20313f;
+  background:linear-gradient(#3d97e0,#bfe9ff var(--horizon),#78c25a var(--horizon),#5fae48 70%,#4f9a3e)}
+.field::after{content:'';position:absolute;left:0;right:0;top:var(--horizon);height:5px;background:repeating-linear-gradient(90deg,#3f8a2d 0 6px,#5fb14a 6px 12px)}
+.hills{position:absolute;left:-10%;right:-10%;top:calc(var(--horizon) - 14%);height:15%;background:radial-gradient(60% 100% at 20% 100%,#6cbf5a 60%,transparent 61%),radial-gradient(50% 90% at 70% 100%,#5aae4b 60%,transparent 61%);opacity:.9}
+.cloud{position:absolute;width:70px;height:22px;border-radius:20px;background:#fff;opacity:.9;animation:drift 38s linear infinite}
+.cloud::before,.cloud::after{content:'';position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:30px;height:30px;left:10px;top:-14px}.cloud::after{width:24px;height:24px;left:34px;top:-9px}
+.cloud.c2{top:16%;animation-duration:52s;animation-delay:-20s;scale:.7}
+@keyframes drift{from{left:-90px}to{left:110%}}
+.field.shake{animation:shake .32s}
+.field.bigshake{animation:shake .5s 2}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,-1px)}}
+.flashScreen{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7}
+.flashScreen.on{animation:wflash .35s}
+@keyframes wflash{0%{opacity:.75}100%{opacity:0}}
+.side{position:absolute;top:calc(var(--horizon) + 1%);bottom:2%;display:flex;flex-direction:column;justify-content:space-around;width:48%}
+.side.party{left:2%;align-items:flex-start}
+.side.enemies{right:2%;align-items:flex-end}
+.party .unit:nth-child(2){margin-left:22px}.enemies .unit:nth-child(2){margin-right:22px}
+.unit{position:relative;display:flex;flex-direction:column-reverse;align-items:center;gap:2px;cursor:pointer;transition:transform .18s,filter .2s}
+.unit .sprite{position:relative;width:76px;height:88px}
+.unit .bob{height:100%;display:grid;place-items:end center;animation:bob 1.8s ease-in-out infinite;transform-origin:50% 100%}
+.unit .bob svg{height:100%;width:auto;image-rendering:pixelated;overflow:visible}
+.party .unit .bob svg{transform:scaleX(-1)}
+.enemies .unit .sprite{width:66px;height:52px}
+.enemies .unit .bob{animation:squish 1.4s ease-in-out infinite}
+.enemies .unit .bob svg{transform:scaleX(-1)}
+.unit:nth-child(2) .bob{animation-delay:-.6s}.unit:nth-child(3) .bob{animation-delay:-1.1s}
+@keyframes bob{50%{transform:translateY(-2px)}}
+@keyframes squish{50%{transform:scale(1.06,.94)}}
+.unit .shadow{position:absolute;bottom:-3px;left:50%;width:54%;height:8px;transform:translateX(-50%);border-radius:50%;background:#0003}
+.unit .info{width:86px;font-size:10px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;text-align:center}
+.unit .info .trk{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-left:2px}
+.unit .info .trk svg{width:100%;height:100%}
+.bar{position:relative;height:6px;margin-top:2px;border-radius:3px;background:#0008;overflow:hidden;border:1px solid #0009}
+.bar i{position:relative;display:block;height:100%;background:linear-gradient(#7dff7a,#21b31e);transition:width .35s;z-index:1}
+.bar b{position:absolute;left:0;top:0;height:100%;background:#fffc;transition:width .7s .3s;width:0}
+.enemies .bar i{background:linear-gradient(#ff8c8c,#d42020)}
+.unit .hp{font-size:9px;opacity:.95}
+.unit .stat{position:absolute;top:-2px;right:-4px;display:flex;gap:2px}
+.unit .stat i{width:14px;height:14px;border-radius:50%;font:900 10px/13px var(--px);color:#fff;text-align:center;font-style:normal;border:1px solid #0006}
+.unit.down{filter:grayscale(1) brightness(.6);transform:rotate(-80deg) translateY(10px)}
+.enemies .unit.down{transform:scale(.4) translateY(30px);opacity:0;transition:transform .5s,opacity .5s}
+.unit.pick .sprite::after{content:'';position:absolute;left:50%;top:-14px;border:7px solid transparent;border-top-color:#ffef74;transform:translateX(-50%);animation:arrow .6s ease-in-out infinite}
+@keyframes arrow{50%{top:-8px}}
+.unit.turn .bob svg{filter:drop-shadow(0 0 3px #ffef74) drop-shadow(0 0 6px #ffef74)}
+.party .unit.lunge{transform:translateX(26px)}
+.enemies .unit.lunge{transform:translateX(-26px) translateY(-8px)}
+.unit.hurt .sprite{animation:hurt .32s}
+@keyframes hurt{0%,100%{filter:none;transform:none}30%{filter:brightness(3) saturate(0);transform:translateX(-3px)}60%{transform:translateX(3px)}}
+.unit.glow .sprite{animation:hglow .6s}
+@keyframes hglow{50%{filter:drop-shadow(0 0 8px #7dff7a) brightness(1.3)}}
+.side.enemies.solo{justify-content:center;top:calc(var(--horizon) - 4%)}
+.unit.boss .sprite{width:150px;height:150px}
+.unit.boss .info{display:none}
+.unit.boss .bob{animation:breathe 2.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.03,.97)}}
+.unit.boss.enraged .bob svg{filter:drop-shadow(0 0 6px #ff2a2a) saturate(1.6) hue-rotate(-12deg)}
+.unit.boss.enraged .bob{animation-duration:1s}
+.unit.boss.jump .sprite{animation:jump .7s cubic-bezier(.3,0,.6,1)}
+@keyframes jump{0%{transform:none}15%{transform:scale(1.1,.85)}45%{transform:translate(-30px,-90px) scale(.95,1.08)}75%{transform:translate(-50px,0) scale(1.15,.8)}100%{transform:none}}
+.dust{position:absolute;left:8%;right:8%;bottom:-2px;height:22px;pointer-events:none;opacity:0;transition:opacity .4s}
+.unit.tell .dust{opacity:1}
+.dust i{position:absolute;bottom:0;width:16px;height:12px;border-radius:50%;background:#d8c79c;box-shadow:0 0 4px #b9a777;animation:puff 1.3s ease-out infinite}
+.dust i:nth-child(1){left:5%}.dust i:nth-child(2){left:30%;animation-delay:.4s}.dust i:nth-child(3){left:58%;animation-delay:.8s}.dust i:nth-child(4){left:82%;animation-delay:.2s}
+@keyframes puff{0%{transform:translateY(0) scale(.4);opacity:.9}100%{transform:translateY(-18px) scale(1.5);opacity:0}}
+.bossbar{position:absolute;left:8px;right:8px;top:30px;z-index:4;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
+.bossbar .bar{height:12px;border-radius:6px;border:1px solid #000;margin-top:2px}
+.bossbar .bar i{background:linear-gradient(#ff8c8c,#c40d0d)}
+.bossbar span{float:right;font-size:10px}
+.fx.quake{width:200px;height:60px;border-radius:50%;border:4px solid #fff8d8;box-shadow:0 0 18px #ffd23f;animation:wave .6s forwards}
+.ring{position:absolute;inset:-6px -2px -4px;border-radius:50% 50% 40% 40%;pointer-events:none;opacity:0;transition:opacity .25s}
+.ring.guard{border:2px solid #9fd2ff;background:radial-gradient(#9fd2ff22,#5aa9ff55);box-shadow:0 0 10px #5aa9ff}
+.ring.shield{border:2px solid #ffe27a;background:radial-gradient(#fff3b022,#ffd23f44);box-shadow:0 0 10px #ffd23f}
+.ring.taunt{border:2px dashed #ff6b5a;box-shadow:0 0 10px #ff6b5a}
+.ring.on{opacity:1;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{scale:1.04}}
+</style>
+<style>
+.fx{position:absolute;pointer-events:none;z-index:5;transform:translate(-50%,-50%)}
+.fx.slash{width:70px;height:70px;animation:fxfade .4s forwards}
+.fx.slash path{stroke-dasharray:120;stroke-dashoffset:120;animation:draw .22s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.fx.crush,.fx.spark{width:64px;height:64px;animation:pop .45s forwards}
+.fx.spark{width:42px;height:42px}
+.fx.holy{width:40px;height:120px;transform:translate(-50%,-85%);background:linear-gradient(#fff0,#fff8c0 40%,#ffe27a);border-radius:20px;animation:fxfade .55s forwards;filter:blur(1px)}
+.fx.heal i{position:absolute;color:#7dff7a;font:900 15px var(--px);font-style:normal;text-shadow:0 0 4px #2fae2f;animation:up 1s forwards}
+.fx.proc{width:120px;height:120px;border-radius:50%;background:radial-gradient(#ffd0f000,#ff9de255 60%,#ff6bd0aa 70%,#0000 72%);animation:wave .6s forwards}
+.fx.wave{width:200px;height:34px;background:linear-gradient(90deg,#0000,#e8d3a0dd,#0000);animation:sweep .5s forwards}
+.fx.stars{font:900 14px var(--px);color:#ffef74;text-shadow:0 0 3px #000;animation:spin 1s forwards;white-space:nowrap}
+.fx.revive{width:60px;height:150px;transform:translate(-50%,-80%);background:linear-gradient(#fff0,#fff6 40%,#ffe27acc);border-radius:30px;animation:fxfade .9s forwards}
+@keyframes fxfade{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
+@keyframes wave{0%{transform:translate(-50%,-50%) scale(.2);opacity:1}100%{transform:translate(-50%,-50%) scale(2.4);opacity:0}}
+@keyframes sweep{0%{opacity:0;transform:translate(-90%,-50%) scaleX(.3)}40%{opacity:1}100%{opacity:0;transform:translate(-30%,-50%) scaleX(1)}}
+@keyframes up{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
+@keyframes spin{0%{transform:translate(-50%,-50%) rotate(0)}100%{transform:translate(-50%,-90%) rotate(360deg);opacity:0}}
+.dmg{position:absolute;z-index:6;pointer-events:none;font:900 22px/1 'Arial Black',Impact,var(--px);letter-spacing:-1px;white-space:nowrap;
+  background:linear-gradient(#fff6a8,#ffb62e 45%,#ff7a00);-webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-stroke:1.5px #4a1d00;paint-order:stroke fill;filter:drop-shadow(0 2px 0 #0006);animation:dmg .95s cubic-bezier(.2,1.4,.4,1) forwards;transform:translate(-50%,0)}
+.dmg.player{background-image:linear-gradient(#ffd6f5,#c77dff 50%,#7b2cbf);-webkit-text-stroke-color:#2a0a40}
+.dmg.crit{font-size:30px;background-image:linear-gradient(#fffbe0,#ff4d4d 50%,#b30000);-webkit-text-stroke-color:#3a0000}
+.dmg.crit::before{content:'CRITICAL';display:block;font-size:9px;letter-spacing:1px;-webkit-text-stroke:0;color:#fff;text-shadow:0 0 3px #b30000;text-align:center}
+.dmg.heal{background-image:linear-gradient(#eaffea,#5fe35a 50%,#1c8c1c);-webkit-text-stroke-color:#0d3d0d}
+.dmg.miss{font-size:15px;background-image:linear-gradient(#fff,#cfd8e2);-webkit-text-stroke-color:#2b3a46}
+.dmg.small{font-size:16px}
+.dmg .tag{display:block;font-size:9px;letter-spacing:0;-webkit-text-stroke:0;color:#fff;text-shadow:0 0 3px #000;text-align:center}
+@keyframes dmg{0%{transform:translate(-50%,10px) scale(.4);opacity:0}20%{transform:translate(-50%,-10px) scale(1.15);opacity:1}35%{transform:translate(-50%,-6px) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-30px);opacity:0}}
+.banner{position:absolute;left:50%;top:6px;transform:translateX(-50%);background:#0b1620cc;color:#ffef74;font-size:11px;font-weight:700;padding:3px 10px;border-radius:10px;white-space:nowrap;z-index:6}
+.banner.big{font-size:13px;background:linear-gradient(#7b2cbf,#3c096c);color:#fff;box-shadow:0 0 10px #c77dff}
+.skip{position:absolute;right:6px;bottom:6px;font-size:10px;color:#fff;background:#0006;border-radius:8px;padding:2px 8px;z-index:6;border:0}
+.me-bar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin-top:8px;padding:6px 8px;border:1px solid #b9c5cf;border-radius:6px;background:#fff;font-size:12px;font-weight:700}
+.me-bar .bar{height:12px;margin:0;border-radius:6px}
+.me-bar.down{opacity:.55}
+.cmd{margin-top:8px}
+.cmd .who{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;margin-bottom:6px}
+.cmd .who span{font-size:11px;color:#56697a}
+.acts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.acts .btn{min-height:44px;line-height:1.15}
+.acts .btn small{display:block;font-size:9px;opacity:.9;font-weight:700}
+.result{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#0b1620b3}
+.result .card{width:88%;background:var(--pan);border-radius:6px;padding:0 12px 12px;border:1px solid var(--frO);box-shadow:inset 0 0 0 1px var(--frHi);animation:rise .4s}
+@keyframes rise{from{transform:translateY(20px) scale(.95);opacity:0}}
+.result h2{margin:0 -12px 8px;padding:8px;border-radius:5px 5px 0 0;background:var(--metal);color:#ffef74;font-size:16px;text-align:center}
+.loot{display:grid;gap:6px;margin:6px 0 10px}
+.drop{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;font-size:12px;padding:4px;border-radius:6px;background:#fff;border:1px solid #c9d3dc}
+.drop .box{width:44px;height:44px;display:grid;place-items:center;border-radius:6px;background:radial-gradient(#fff,#e3eaf0)}
+.drop.got .box{background:radial-gradient(#fffbe0,#ffd23f);box-shadow:0 0 12px #ffd23f;animation:shine 1.2s ease-in-out infinite}
+@keyframes shine{50%{box-shadow:0 0 20px #ffb62e}}
+.drop .box svg{width:36px;height:36px;image-rendering:pixelated}
+.chest .lid{transform-box:fill-box;transform-origin:0 100%;animation:lid .5s .3s forwards}
+@keyframes lid{to{transform:translateY(-3px) rotate(-18deg)}}
+.confetti{position:absolute;top:-10px;width:7px;height:11px;z-index:10;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(700px) rotate(720deg)}}
+</style>
+<div class="frame" id="battle" hidden>
+  <h1><span id="encName">Snail Patch</span> <small id="roundNo">Round 1</small></h1>
+  <div class="field" id="field">
+    <div class="cloud" style="top:6%"></div><div class="cloud c2"></div><div class="hills"></div>
+    <div class="side party" id="partySide"></div>
+    <div class="side enemies" id="enemySide"></div>
+    <div class="bossbar" id="bossBar" hidden><b id="bossName"></b><span id="bossHp"></span><div class="bar"><b></b><i style="width:100%"></i></div></div>
+    <div class="flashScreen" id="flash"></div>
+    <div class="banner" id="banner" hidden></div>
+    <button class="skip" id="skip" hidden>Tap to skip</button>
+    <div class="result" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div>
+      <div class="row2"><button class="btn grey" id="toLoadout">Loadout</button><button class="btn go" id="again">Fight again</button></div></div></div>
+  </div>
+  <div class="me-bar" id="meBar"><span id="meName">You</span><div class="bar"><b></b><i id="meFill" style="width:100%"></i></div><span id="meHp"></span></div>
+  <div class="cmd" id="cmd">
+    <div class="who"><b id="whoName"></b><span id="whoHint"></span></div>
+    <div class="acts" id="acts"></div>
+    <div class="row2" style="grid-template-columns:1fr"><button class="btn grey" id="undo">Back</button></div>
+  </div>
+</div>
+</div>
+
+<script>
+// IRLgotchi combat rules (prototype). Pure functions: the same state + actions + seed always
+// gives the same result, so this can later move to the server unchanged in behaviour.
+(function (root) {
+  'use strict';
+
+  // ---- Content -------------------------------------------------------------------------------
+  const ITEMS = {
+    sword:   {name: 'Basic Sword', slot: 'main', hands: 1, abilities: ['slash']},
+    staff:   {name: 'Standard Staff', slot: 'main', hands: 2, abilities: ['bash', 'minorMend']},
+    mallet:  {name: 'Wooden Mallet', slot: 'main', hands: 2, abilities: ['smash', 'groundPound'], drop: true},
+    shield:  {name: 'Basic Shield', slot: 'off', abilities: ['guard']},
+    buckler: {name: 'Rusty Buckler', slot: 'off', abilities: ['shieldBash'], drop: true},
+    robes:   {name: "Monk's Robes", slot: 'armour', bonus: {pie: 2}, drop: true},
+    hide:    {name: 'Shoddy Hide Armour', slot: 'armour', bonus: {end: 2}, drop: true},
+    // Mushmom loot
+    sporeStaff:  {name: 'Spore Staff', slot: 'main', hands: 2, abilities: ['sporeDust', 'fungalBloom'], boss: true},
+    mushroomCap: {name: 'Mushroom Cap', slot: 'trinket', passive: 'sporeBurst', boss: true},
+    // Test armoury: extra pieces for trying builds
+    dagger:      {name: 'Iron Dagger', slot: 'main', hands: 1, abilities: ['quickStab', 'backstab'], test: true},
+    greatsword:  {name: 'Training Greatsword', slot: 'main', hands: 2, abilities: ['heavySwing', 'cleave'], test: true},
+    towerShield: {name: 'Tower Shield', slot: 'off', abilities: ['guard', 'taunt'], test: true},
+    holyTome:    {name: 'Holy Tome', slot: 'off', abilities: ['blessing'], test: true},
+    chainMail:   {name: 'Chain Mail', slot: 'armour', bonus: {str: 2}, def: 2, test: true},
+    phoenix:     {name: 'Phoenix Feather', slot: 'trinket', passive: 'phoenix', test: true},
+    clover:      {name: 'Lucky Clover', slot: 'trinket', passive: 'lucky', test: true},
+  };
+  const TRASH_LOOT = ['mallet', 'buckler', 'robes', 'hide'];
+
+  // kind: damage | heal | guard. type: slash | crush | holy. cd = rounds before it can be used again.
+  const ABILITIES = {
+    slash:       {name: 'Slash', kind: 'damage', type: 'slash', power: 9, target: 'enemy'},
+    bash:        {name: 'Bash', kind: 'damage', type: 'crush', power: 5, target: 'enemy'},
+    minorMend:   {name: 'Minor Mend', kind: 'heal', power: 12, target: 'ally', cd: 1},
+    smash:       {name: 'Smash', kind: 'damage', type: 'crush', power: 14, target: 'enemy'},
+    groundPound: {name: 'Ground Pound', kind: 'damage', type: 'crush', power: 6, target: 'allEnemies', cd: 3},
+    guard:       {name: 'Guard', kind: 'guard', target: 'self'},
+    shieldBash:  {name: 'Shield Bash', kind: 'damage', type: 'crush', power: 4, target: 'enemy', parry: true, threat: 3},
+    pickUp:      {name: 'Pick up', kind: 'revive', target: 'downed'},
+    sporeDust:   {name: 'Spore Dust', kind: 'hot', power: 5, turns: 3, target: 'ally'},
+    fungalBloom: {name: 'Fungal Bloom', kind: 'heal', power: 9, target: 'allAllies', cd: 3},
+    quickStab:   {name: 'Quick Stab', kind: 'damage', type: 'slash', power: 6, target: 'enemy'},
+    backstab:    {name: 'Backstab', kind: 'damage', type: 'slash', power: 10, target: 'enemy', critBonus: 0.3, cd: 2},
+    heavySwing:  {name: 'Heavy Swing', kind: 'damage', type: 'slash', power: 15, target: 'enemy'},
+    cleave:      {name: 'Cleave', kind: 'damage', type: 'slash', power: 8, target: 'allEnemies', cd: 2},
+    taunt:       {name: 'Taunt', kind: 'taunt', target: 'self', cd: 3},
+    blessing:    {name: 'Blessing', kind: 'shield', power: 12, target: 'ally', cd: 2},
+  };
+
+  const ENCOUNTERS = {
+    snails: {
+      name: 'Snail Patch',
+      enemies: [
+        {id: 'green', name: 'Green Snail', hp: 20, atk: 3, def: 0, spd: 1, colour: 'green', weak: 'crush', resist: 'slash'},
+        {id: 'blue', name: 'Blue Snail', hp: 26, atk: 4, def: 1, spd: 2, colour: 'blue', weak: 'crush', resist: 'slash'},
+        {id: 'red', name: 'Red Snail', hp: 32, atk: 5, def: 1, spd: 3, colour: 'red', weak: 'crush', resist: 'slash'},
+      ],
+    },
+    // Month 1 boss. Every 4th round she jump-stomps her top-threat target (one-shots a normal player;
+    // Guard barely helps, a half parry halves it). The round before, dust rises at her feet (no text).
+    // At 30% HP she enrages: stomps every 3rd round and each stomp also sends out party-wide damage.
+    mushmom: {
+      name: 'Mushmom',
+      boss: true,
+      enemies: [
+        {id: 'mushmom', name: 'Mushmom', hp: 700, atk: 11, def: 3, spd: 6, colour: 'boss', boss: 'mushmom',
+          stomp: 190, stompGuardCut: 0.15, enrageAt: 0.3, enragedEvery: 3, every: 4, radiate: 28},
+      ],
+    },
+  };
+
+  const RULES = {miss: 0.05, variance: 0.20, weak: 1.5, resist: 0.75, guardCut: 0.4, guardThreat: 12,
+    critBase: 0.05, critPerDex: 0.01, critMult: 1.5, critMultPerDex: 0.02, healThreat: 0.5, pickUpHp: 0.3};
+
+  // ---- Random numbers (seeded, so a round can be replayed exactly) ----------------------------
+  function rng(seed) {
+    let s = seed >>> 0 || 1;
+    return () => {
+      s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0;
+      return s / 4294967296;
+    };
+  }
+
+  // ---- Setup ---------------------------------------------------------------------------------
+  function statsFor(member) {
+    const st = {...member.skills};
+    for (const slot of ['main', 'off', 'armour', 'trinket']) {
+      const it = ITEMS[member.gear[slot]];
+      if (it?.bonus) for (const k in it.bonus) st[k] += it.bonus[k];
+    }
+    return st;
+  }
+  function abilitiesFor(member) {
+    const list = [];
+    for (const slot of ['main', 'off']) for (const a of ITEMS[member.gear[slot]]?.abilities || []) list.push(a);
+    return list;
+  }
+  // scale > 1 makes repeat clears harder (more health and damage).
+  function newBattle(partyIn, encounterId, seed, scale = 1) {
+    const enc = ENCOUNTERS[encounterId];
+    const party = partyIn.map((m, i) => {
+      const stats = statsFor(m);
+      const maxHp = 40 + 8 * stats.end;
+      const armour = ITEMS[m.gear.armour], trinket = ITEMS[m.gear.trinket];
+      return {id: 'p' + i, side: 'party', name: m.name, gear: {...m.gear}, stats, maxHp, hp: maxHp,
+        threat: 0, cds: {}, down: false, guard: false, parry: false, abilities: abilitiesFor(m),
+        armourDef: armour?.def || 0, passive: trinket?.passive || null, hot: null, absorb: 0, taunt: false, phoenixUsed: false};
+    });
+    const enemies = enc.enemies.map(e => {
+      const hp = Math.round(e.hp * scale);
+      const out = {...e, side: 'enemy', hp, maxHp: hp, down: false, atk: Math.round(e.atk * scale)};
+      if (e.stomp) Object.assign(out, {stomp: Math.round(e.stomp * scale), radiate: Math.round(e.radiate * scale), enraged: false, nextStomp: e.every, tell: false});
+      return out;
+    });
+    for (const e of enemies) if (e.stomp) e.tell = e.nextStomp === 1;
+    return {encounter: encounterId, round: 0, party, enemies, pickUpUsed: false, seed: seed >>> 0, over: null, scale};
+  }
+
+  // Which actions a member may choose this round.
+  function choices(state, memberId) {
+    const m = state.party.find(p => p.id === memberId);
+    if (!m || m.down) return [];
+    const out = m.abilities.map(a => ({ability: a, ready: !(m.cds[a] > 0), cd: m.cds[a] || 0}));
+    if (!state.pickUpUsed && state.party.some(p => p.down)) out.push({ability: 'pickUp', ready: true, cd: 0});
+    return out;
+  }
+
+  // ---- Resolve one round -----------------------------------------------------------------------
+  // actions: {p0: {ability, target}, ...}. Returns {state, events}. Events drive the replay.
+  function resolveRound(prev, actions, seed) {
+    const s = structuredClone(prev);
+    const R = rng(seed ^ (s.round + 1) * 2654435761);
+    const events = [];
+    s.round++;
+    const alive = arr => arr.filter(u => !u.down);
+    const byId = id => s.party.find(u => u.id === id) || s.enemies.find(u => u.id === id);
+
+    // Speed order: Dexterity for players, speed for enemies, ties broken randomly.
+    const turns = [...alive(s.party).map(p => ({u: p, spd: p.stats.dex + R()})),
+                   ...alive(s.enemies).map(e => ({u: e, spd: e.spd + R()}))].sort((a, b) => b.spd - a.spd);
+
+    // Guard and parry last for the whole round, starting when the round begins.
+    for (const p of s.party) {
+      p.guard = false;
+      p.parry = false;
+      const a = actions[p.id];
+      p.taunt = false;
+      if (!p.down && a && ABILITIES[a.ability]?.kind === 'guard') {
+        p.guard = true;
+        p.threat += RULES.guardThreat;
+      }
+      if (!p.down && a && ABILITIES[a.ability]?.kind === 'taunt' && !(p.cds.taunt > 0)) p.taunt = true;
+    }
+
+    function hit(attacker, target, power, type, opts = {}) {
+      if (target.down) return;
+      let parried = false, guarded = false, absorbed = 0;
+      if (R() < RULES.miss) {
+        events.push({t: 'miss', by: attacker.id, on: target.id});
+        return;
+      }
+      const str = attacker.side === 'party' ? attacker.stats.str : 0;
+      let dmg = (power + str) * (1 - RULES.variance + 2 * RULES.variance * R());
+      if (type && target.weak === type) dmg *= RULES.weak;
+      if (type && target.resist === type) dmg *= RULES.resist;
+      let crit = false;
+      const critChance = RULES.critBase + RULES.critPerDex * (attacker.stats?.dex || 0) + (opts.critBonus || 0) + (attacker.passive === 'lucky' ? 0.1 : 0);
+      if (attacker.side === 'party' && !opts.proc && R() < critChance) {
+        crit = true;
+        dmg *= RULES.critMult + RULES.critMultPerDex * attacker.stats.dex;
+      }
+      if (target.side === 'party') {
+        dmg -= Math.floor(target.stats.str / 2) + target.armourDef;   // Strength and armour: flat defence
+        if (target.guard) {
+          dmg *= 1 - (opts.guardCut ?? RULES.guardCut);
+          guarded = true;
+        }
+        if (target.parry) {
+          dmg *= 0.5;                                      // half parry: halves the next hit
+          target.parry = false;
+          parried = true;
+        }
+      } else dmg -= target.def;
+      dmg = Math.max(1, Math.round(dmg));
+      if (target.absorb > 0) {                             // Blessing soaks damage first
+        absorbed = Math.min(target.absorb, dmg);
+        target.absorb -= absorbed;
+        dmg -= absorbed;
+      }
+      target.hp = Math.max(0, target.hp - dmg);
+      if (attacker.side === 'party') attacker.threat += dmg * (opts.threat || 1);
+      const weak = type && target.weak === type, resist = type && target.resist === type;
+      events.push({t: 'hit', by: attacker.id, on: target.id, dmg, crit, weak, resist, hp: target.hp, type, parried, guarded,
+        absorbed, aoe: !!opts.aoe, proc: !!opts.proc, stomp: !!opts.stomp, enemy: attacker.side === 'enemy'});
+      if (target.hp === 0) {
+        if (target.side === 'party' && target.passive === 'phoenix' && !target.phoenixUsed) {
+          target.phoenixUsed = true;
+          target.hp = Math.max(1, Math.round(target.maxHp * RULES.pickUpHp));
+          events.push({t: 'phoenix', on: target.id, hp: target.hp});
+        } else {
+          target.down = true;
+          target.hot = null;
+          events.push({t: 'down', on: target.id});
+        }
+      }
+      // Mushroom Cap: chance on hit to release a small spore burst on every enemy.
+      if (attacker.passive === 'sporeBurst' && !opts.proc && R() < 0.25) {
+        events.push({t: 'proc', by: attacker.id, name: 'Spore Burst'});
+        for (const e of alive(s.enemies)) hit(attacker, e, 3, 'crush', {aoe: true, proc: true});
+      }
+    }
+
+    for (const {u} of turns) {
+      if (u.down || s.over) continue;
+      if (u.side === 'enemy') {
+        // Enemies hit the living player with the most threat.
+        const targets = alive(s.party);
+        if (!targets.length) break;
+        const taunting = targets.filter(t => t.taunt);
+        const target = (taunting.length ? taunting : targets).reduce((a, b) => (b.threat > a.threat ? b : a));
+        if (u.stomp && s.round === u.nextStomp) {
+          events.push({t: 'act', by: u.id, name: 'Jump Stomp', on: target.id, stomp: true, enraged: u.enraged});
+          hit(u, target, u.stomp, null, {guardCut: u.stompGuardCut, stomp: true});
+          if (u.enraged) for (const t of alive(s.party)) if (t !== target) hit(u, t, u.radiate, null, {aoe: true, stomp: true});
+          u.nextStomp = s.round + (u.enraged ? u.enragedEvery : u.every);
+        } else {
+          events.push({t: 'act', by: u.id, name: 'Attack', on: target.id});
+          hit(u, target, u.atk, null);
+        }
+      } else {
+        const a = actions[u.id];
+        const ab = a && ABILITIES[a.ability];
+        if (!ab || (u.cds[a.ability] > 0) || !(u.abilities.includes(a.ability) || a.ability === 'pickUp')) {
+          events.push({t: 'idle', by: u.id});
+          continue;
+        }
+        events.push({t: 'act', by: u.id, ability: a.ability, name: ab.name, on: a.target});
+        if (ab.kind === 'damage') {
+          const list = ab.target === 'allEnemies' ? alive(s.enemies) : [byId(a.target)].filter(t => t && !t.down);
+          if (ab.target === 'enemy' && !list.length) {           // target died earlier this round
+            const next = alive(s.enemies)[0];
+            if (next) list.push(next);
+          }
+          for (const t of list) hit(u, t, ab.power, ab.type, {aoe: ab.target === 'allEnemies', critBonus: ab.critBonus, threat: ab.threat});
+          if (ab.parry) u.parry = true;
+        } else if (ab.kind === 'heal') {
+          const list = ab.target === 'allAllies' ? alive(s.party) : [byId(a.target)].filter(t => t && !t.down);
+          for (const t of list) {
+            const amount = Math.round((ab.power + 2 * u.stats.pie) * (1 - RULES.variance / 2 + RULES.variance * R()));
+            const healed = Math.min(amount, t.maxHp - t.hp);
+            t.hp += healed;
+            u.threat += Math.round(healed * RULES.healThreat);
+            events.push({t: 'heal', by: u.id, on: t.id, amount: healed, hp: t.hp, aoe: ab.target === 'allAllies'});
+          }
+        } else if (ab.kind === 'hot') {
+          const t = byId(a.target);
+          if (t && !t.down) {
+            t.hot = {amount: ab.power + u.stats.pie, turns: ab.turns, by: u.id};
+            events.push({t: 'status', on: t.id, what: 'hot'});
+          }
+        } else if (ab.kind === 'shield') {
+          const t = byId(a.target);
+          if (t && !t.down) {
+            t.absorb = ab.power + 2 * u.stats.pie;
+            u.threat += 4;
+            events.push({t: 'status', on: t.id, what: 'shield', amount: t.absorb});
+          }
+        } else if (ab.kind === 'taunt') {
+          u.threat += RULES.guardThreat * 2;
+          events.push({t: 'status', on: u.id, what: 'taunt'});
+        } else if (ab.kind === 'guard') {
+          events.push({t: 'status', on: u.id, what: 'guard'});
+        } else if (ab.kind === 'revive') {
+          const t = byId(a.target);
+          if (t && t.down && !s.pickUpUsed) {
+            s.pickUpUsed = true;
+            t.down = false;
+            t.hp = Math.max(1, Math.round(t.maxHp * RULES.pickUpHp));
+            t.threat = 0;
+            events.push({t: 'revive', by: u.id, on: t.id, hp: t.hp});
+          }
+        }
+        if (ab.cd) u.cds[a.ability] = ab.cd + 1;              // +1: it ticks down at the end of this round
+      }
+      for (const e of s.enemies) if (e.stomp && !e.enraged && !e.down && e.hp <= e.maxHp * e.enrageAt) {
+        e.enraged = true;
+        e.nextStomp = Math.min(e.nextStomp, s.round + 1);      // enraging speeds up the next stomp
+        events.push({t: 'enrage', on: e.id});
+      }
+      if (!alive(s.enemies).length) s.over = 'won';
+      else if (!alive(s.party).length) s.over = 'lost';
+    }
+    // Heal-over-time ticks at the end of the round.
+    for (const p of s.party) {
+      if (s.over || p.down || !p.hot) continue;
+      const healed = Math.min(p.hot.amount, p.maxHp - p.hp);
+      p.hp += healed;
+      events.push({t: 'heal', by: p.hot.by, on: p.id, amount: healed, hp: p.hp, tick: true});
+      if (--p.hot.turns <= 0) p.hot = null;
+    }
+    for (const p of s.party) for (const k in p.cds) if (p.cds[k] > 0) p.cds[k]--;
+    // The tell: dust at the boss's feet means she stomps next round.
+    for (const e of s.enemies) if (e.stomp) e.tell = !e.down && e.nextStomp === s.round + 1;
+    if (!s.over && !alive(s.party).length) s.over = 'lost';
+    events.push({t: 'end', over: s.over});
+    return {state: s, events};
+  }
+
+  // 20% chance per player per cleared encounter; a duplicate becomes 5 mesos.
+  function rollLoot(owned, seed) {
+    const R = rng(seed);
+    if (R() >= 0.2) return null;
+    const item = TRASH_LOOT[Math.floor(R() * TRASH_LOOT.length)];
+    return owned.includes(item) ? {item, dupe: true, mesos: 5} : {item, dupe: false};
+  }
+
+  // Mushmom: each clear gives one item still in your pool; once it's empty, mesos. Each clear is harder.
+  const BOSS_POOL = ['mushroomCap', 'sporeStaff'];
+  function rollBossLoot(owned, seed) {
+    const left = BOSS_POOL.filter(i => !owned.includes(i));
+    if (!left.length) return {mesos: 50};
+    return {item: left[Math.floor(rng(seed)() * left.length)]};
+  }
+  const bossScale = clears => 1 + 0.3 * clears;
+
+  root.Combat = {BOSS_POOL, rollBossLoot, bossScale, ITEMS, ABILITIES, ENCOUNTERS, RULES, TRASH_LOOT, newBattle, choices, resolveRound, rollLoot, statsFor};
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+{
+  'use strict';
+  const C = window.Combat, $ = id => document.getElementById(id);
+  const STASH_KEY = 'combatProto.stash.v1', PARTY_KEY = 'combatProto.party.v1', TEST_KEY = 'combatProto.test.v1';
+  const STARTER = ['sword', 'shield', 'staff'];
+  const TEST = Object.keys(C.ITEMS).filter(id => C.ITEMS[id].test || C.ITEMS[id].boss || C.ITEMS[id].drop);
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
+  let stash = load(STASH_KEY, {items: [], mesos: 0});
+  let testOn = load(TEST_KEY, true);
+  let enc = load('combatProto.enc.v1', 'snails');
+  stash.bossClears ??= 0;
+  let party = load(PARTY_KEY, null) || [
+    {name: 'Tank', on: true, level: 1, gear: {main: 'sword', off: 'shield', armour: '', trinket: ''}},
+    {name: 'Healer', on: true, level: 1, gear: {main: 'staff', off: '', armour: '', trinket: ''}},
+    {name: 'Fighter', on: true, level: 1, gear: {main: 'sword', off: 'shield', armour: '', trinket: ''}},
+  ];
+  party[0].on = true;
+  const owned = () => [...new Set([...STARTER, ...stash.items, ...(testOn ? TEST : [])])];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+  // ---- Pixel art: each piece is [x, y, w, h, colour] on its own small grid ----------------------
+  const px = list => list.map(([x, y, w, h, c]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`).join('');
+  const O = '#271c29';
+  const ART = {
+    sword: {grip: [7.5, 13], d: [[6,0,3,11,O],[7,1,1,9,'#e9f1f7'],[8,1,0.6,9,'#9fb2c2'],[3,10,9,2,O],[4,10.5,7,1,'#c79a3c'],[6.5,12,2,4,O],[7,12,1,3,'#7a4a2a']]},
+    staff: {angle: 14, grip: [7.5, 12], d: [[6.5,2,2,15,O],[7,3,1,13,'#a4703f'],[5,-1,5,4,O],[6,0,3,2,'#5aa9ff'],[6.3,0.2,1,1,'#fff']]},
+    sporeStaff: {angle: 14, grip: [7.5, 12], d: [[6.5,2,2,15,O],[7,3,1,13,'#8b6a3e'],[2,-3,11,5,O],[3,-2,9,3,'#e8432f'],[4,-2,1,1,'#fff'],[8,-2,1,1,'#fff'],[10,-1,1,1,'#fff'],[5,1,5,2,O],[6,1,3,1,'#f1e2c0']]},
+    mallet: {angle: -28, grip: [7.5, 13], d: [[6.5,4,2,13,O],[7,5,1,11,'#a4703f'],[2,-1,11,6,O],[3,0,9,4,'#c08a52'],[3,0,9,1,'#d9a76c'],[11,0,1,4,'#8a5a2e']]},
+    dagger: {angle: -55, grip: [7.5, 12.5], d: [[6.5,4,2.5,7,O],[7,5,1.5,5,'#e9f1f7'],[4.5,10,6,1.5,O],[5,10.3,5,0.8,'#c0c6cc'],[6.5,11.5,2,3,O],[7,11.5,1,2.5,'#5a3a22']]},
+    greatsword: {grip: [7.5, 13], d: [[5.5,-6,4,17,O],[6.5,-5,2,15,'#e9f1f7'],[8.2,-5,0.8,15,'#9fb2c2'],[2,10,11,2,O],[3,10.5,9,1,'#6a6f78'],[6.5,12,2,5,O],[7,12,1,4,'#3a3a5a']]},
+    shield: {d: [[1,0,10,13,O],[2,1,8,11,'#b07a3f'],[2,1,8,1,'#d9a76c'],[5,1,2,11,'#8a5a2e'],[2,5,8,2,'#9aa5af']]},
+    buckler: {d: [[2,2,9,9,O],[3,3,7,7,'#b8642b'],[4,3,2,2,'#d88a4b'],[5,5,3,3,'#7a7f86'],[6,6,1,1,'#c0c6cc']]},
+    towerShield: {d: [[0,-3,12,18,O],[1,-2,10,16,'#4d79b8'],[1,-2,10,2,'#8fb4e6'],[5,-2,2,16,'#d6e2f0'],[1,6,10,2,'#d6e2f0']]},
+    holyTome: {d: [[1,2,10,11,O],[2,3,8,9,'#f4efe2'],[2,3,1,9,'#c9a23a'],[5,5,3,1,'#c9a23a'],[6,4,1,4,'#c9a23a']]},
+    robes: {d: [[0,0,14,19,O],[1,1,12,17,'#c06a2b'],[1,1,12,2,'#e08a45'],[1,7,12,2,'#5a3a22'],[6,9,2,9,'#a4521c'],[1,16,12,2,'#e08a45']]},
+    hide: {d: [[0,0,14,12,O],[1,1,12,10,'#b89068'],[1,1,12,1,'#d8b48a'],[3,3,1,7,'#7a5a3a'],[10,3,1,7,'#7a5a3a'],[1,9,12,1,'#7a5a3a']]},
+    chainMail: {d: [[0,0,14,12,O],[1,1,12,10,'#9aa5af'],[1,1,12,1,'#c9d2da'],...[3,5,7].flatMap(y => [2,4,6,8,10].map(x => [x + (y === 5 ? 1 : 0), y, 1, 1, '#6a7580'])),[1,9,12,1,'#4a5560']]},
+    mushroomCap: {d: [[1,2,12,6,O],[2,3,10,4,'#e8432f'],[4,3,2,2,'#fff'],[8,4,2,2,'#fff'],[4,7,6,5,O],[5,7,4,4,'#f1e2c0']]},
+    phoenix: {d: [[6,0,3,13,O],[7,1,1,11,'#ffb62e'],[3,2,4,8,'#ff4d4d'],[8,2,4,8,'#ff7a00'],[4,3,2,5,'#ffd23f'],[9,3,2,5,'#ffd23f']]},
+    clover: {d: [[2,1,5,5,'#2fae2f'],[7,1,5,5,'#2fae2f'],[2,6,5,5,'#2fae2f'],[7,6,5,5,'#2fae2f'],[6,10,2,4,'#1c6b1c'],[4,3,1,1,'#8ff08a'],[9,3,1,1,'#8ff08a']]},
+  };
+  const icon = id => ART[id] ? `<svg viewBox="-4 -7 22 26" shape-rendering="crispEdges">${px(ART[id].d)}</svg>` : '';
+
+  // Where gear sits on each base sprite: the real starter sprite, or the simple stand-in.
+  const SPRITES = {
+    maple: {hand: [50, 63], k: 1.7, off: [22, 50], offK: 1, torso: [36, 51], torsoK: 1, before: '<image data-arm'},
+    stand: {hand: [22.5, 26], k: 0.8, off: [1, 19], offK: 0.55, torso: [8.5, 19], torsoK: 0.93, before: null},
+  };
+  const STAND = '<svg viewBox="0 0 30 40" shape-rendering="crispEdges"><path fill="#271c29" d="M8 3h13v1h2v2h1v10h-1v2h-2v1H8v-1H6v-2H5V6h1V4h2z"/><path fill="#ffe2c9" d="M7 8h15v8h-1v1H8v-1H7z"/><path fill="#3b2a20" d="M8 4h13v1h1v3h-2V7h-3v1H9V7H7V5h1z"/><rect x="10" y="11" width="2" height="3" fill="#271c29"/><rect x="17" y="11" width="2" height="3" fill="#271c29"/><path fill="#271c29" d="M9 19h12v1h1v9h-2v6h-2v-6h-6v6h-2v-6H8v-9h1z"/><path fill="#5b8fd6" d="M10 20h10v8H10z"/><path fill="#ffe2c9" d="M7 21h2v6H7zM21 21h2v6h-2z"/><path fill="#6b4f2c" d="M11 29h3v5h-3zM16 29h3v5h-3z"/></svg>';
+  function dressed(gear) {
+    const real = !!window.mapleStarter, A = real ? SPRITES.maple : SPRITES.stand;
+    let svg = real ? window.mapleStarter : STAND;
+    const g = (id, at, k, grip = [0, 0]) => ART[id] ? `<g shape-rendering="crispEdges" transform="translate(${at[0] - grip[0] * k} ${at[1] - grip[1] * k}) scale(${k})">${px(ART[id].d)}</g>` : '';
+    const under = g(gear.armour, A.torso, A.torsoK) + g(gear.off, A.off, A.offK);
+    // Weapons are held out in front at an angle (the sprite faces left before it is flipped).
+    const W = ART[gear.main], main = W ? `<g shape-rendering="crispEdges" transform="translate(${A.hand[0]} ${A.hand[1]}) rotate(${W.angle ?? -38}) scale(${A.k}) translate(${-W.grip[0]} ${-W.grip[1]})">${px(W.d)}</g>` : '';
+    svg = A.before && svg.includes(A.before) ? svg.replace(A.before, under + A.before) : svg.replace(/<\/svg>\s*$/, under + '</svg>');
+    return svg.replace(/<\/svg>\s*$/, main + '</svg>');
+  }
+  // Stand-in boss: an original giant toadstool (swapped for the real monster once Mob.wz is dumped).
+  const BOSS = '<svg viewBox="0 0 48 48" shape-rendering="crispEdges">'
+    + px([[6,4,36,4,O],[3,8,42,4,O],[1,12,46,10,O],[3,22,42,3,O],[7,5,34,3,'#d6332a'],[4,9,40,3,'#e8432f'],[2,13,44,8,'#e8432f'],[4,21,40,2,'#b5261f'],
+      [10,7,5,3,'#fff'],[28,6,6,3,'#fff'],[5,14,4,4,'#fff'],[18,11,6,4,'#fff'],[36,13,5,4,'#fff'],[25,17,4,3,'#fff'],[12,18,3,2,'#fff'],
+      [11,25,26,2,O],[9,27,30,15,O],[11,27,26,13,'#f3e6c8'],[11,38,26,2,'#dccaa3'],
+      [15,29,6,2,O],[27,29,6,2,O],[16,31,4,3,O],[28,31,4,3,O],[17,31,1,1,'#fff'],[29,31,1,1,'#fff'],[21,36,6,2,O],
+      [10,42,10,5,O],[28,42,10,5,O],[11,43,8,3,'#c08a52'],[29,43,8,3,'#c08a52']]) + '</svg>';
+  const SHELL = {green: ['#7ac943', '#3f7f1f'], blue: ['#5aa9ff', '#24589c'], red: ['#ff6b5a', '#9c2a1f']};
+  const snailSvg = c => {
+    const [a, b] = SHELL[c];
+    return `<svg viewBox="0 0 26 20" shape-rendering="crispEdges"><path fill="#271c29" d="M3 13h18v1h2v4h-1v1H3v-1H2v-4h1z"/><path fill="#e9d9a6" d="M3 14h18v1h1v2H3z"/><path fill="#271c29" d="M19 9h1V5h1v4h1v4h-3z"/><rect x="20" y="4" width="1" height="1" fill="#271c29"/><rect x="21" y="8" width="1" height="1" fill="#fff"/><path fill="#271c29" d="M6 3h7v1h2v1h1v2h1v6H4v-1H3V8h1V6h1V4h1z"/><path fill="${a}" d="M7 4h6v1h2v2h1v5H5V8h1V6h1z"/><path fill="${b}" d="M9 6h4v1h1v3h-2v1H9v-1H8V7h1z"/><path fill="${a}" d="M10 8h2v1h-2z"/></svg>`;
+  };
+
+  // ---- Loadout screen -------------------------------------------------------------------------
+  function opt(slot, cur, allowNone) {
+    const list = owned().filter(id => C.ITEMS[id].slot === slot);
+    return (allowNone ? `<option value="">None</option>` : '') + list.map(id =>
+      `<option value="${id}"${id === cur ? ' selected' : ''}>${esc(C.ITEMS[id].name)}</option>`).join('');
+  }
+  function fixGear(m) {
+    const have = owned();
+    m.gear.trinket ??= '';
+    if (!have.includes(m.gear.main)) m.gear.main = 'sword';
+    if (C.ITEMS[m.gear.main].hands === 2 || !have.includes(m.gear.off)) m.gear.off = '';
+    for (const k of ['armour', 'trinket']) if (m.gear[k] && !have.includes(m.gear[k])) m.gear[k] = '';
+  }
+  const TRINKET_TEXT = {sporeBurst: '25% on hit: spore burst on all enemies', phoenix: 'Revives you once per fight at 30%', lucky: '+10% crit chance'};
+  function renderLoadout() {
+    $('testArmoury').checked = testOn;
+    $('encSel').value = enc;
+    $('enter').textContent = 'Enter: ' + C.ENCOUNTERS[enc].name + (enc === 'mushmom' && stash.bossClears ? ` (clear ${stash.bossClears + 1}, harder)` : '');
+    $('members').innerHTML = party.map((m, i) => {
+      fixGear(m);
+      const twoH = C.ITEMS[m.gear.main]?.hands === 2;
+      const abil = [...(C.ITEMS[m.gear.main]?.abilities || []), ...(C.ITEMS[m.gear.off]?.abilities || [])].map(a => C.ABILITIES[a].name);
+      const tr = C.ITEMS[m.gear.trinket]?.passive;
+      return `<div class="member${m.on ? '' : ' off'}" data-i="${i}">
+        <div class="face">${dressed(m.gear)}</div>
+        <div>
+          <div class="top"><b>${esc(m.name)}${i === 0 ? ' (you)' : ''}</b><label style="display:flex;gap:4px;margin:0"><input type="checkbox" data-k="on"${m.on ? ' checked' : ''}${i === 0 ? ' disabled' : ''} style="width:auto;min-height:0">In party</label></div>
+          <label>Main hand<select data-k="main">${opt('main', m.gear.main)}</select></label>
+          <label>Off-hand<select data-k="off"${twoH ? ' disabled' : ''}>${twoH ? '<option>Two-handed</option>' : opt('off', m.gear.off, true)}</select></label>
+          <label>Armour<select data-k="armour">${opt('armour', m.gear.armour, true)}</select></label>
+          <label>Trinket<select data-k="trinket">${opt('trinket', m.gear.trinket, true)}</select></label>
+          <label>Level (all)<input type="number" min="1" max="99" value="${m.level}" data-k="level"></label>
+          <div class="abil">Abilities: ${esc(abil.join(', ') || '–')}${tr ? ' · ' + esc(TRINKET_TEXT[tr]) : ''}</div>
+        </div></div>`;
+    }).join('');
+    $('stash').innerHTML = (stash.items.length ? stash.items.map(id => esc(C.ITEMS[id].name)).join(' · ') : 'No drops yet') + ` · <b>${stash.mesos}</b> mesos`
+      + (stash.bossClears ? ` · Mushmom cleared ${stash.bossClears}×${stash.title ? ' · title: ' + esc(stash.title) : ''}` : '');
+  }
+  $('members').addEventListener('change', e => {
+    const card = e.target.closest('.member'), k = e.target.dataset.k;
+    if (!card || !k) return;
+    const m = party[card.dataset.i];
+    if (k === 'on') m.on = e.target.checked;
+    else if (k === 'level') m.level = Math.min(99, Math.max(1, +e.target.value || 1));
+    else m.gear[k] = e.target.value;
+    save(PARTY_KEY, party);
+    renderLoadout();
+  });
+  $('encSel').onchange = e => {
+    enc = e.target.value;
+    save('combatProto.enc.v1', enc);
+    renderLoadout();
+  };
+  $('testArmoury').onchange = e => {
+    testOn = e.target.checked;
+    save(TEST_KEY, testOn);
+    renderLoadout();
+  };
+  $('resetStash').onclick = () => {
+    stash = {items: [], mesos: 0, bossClears: 0};
+    save(STASH_KEY, stash);
+    renderLoadout();
+  };
+
+  // ---- Battle ---------------------------------------------------------------------------------
+  let state, picks = {}, order = [], cursor = 0, pending = null, replaying = false, skipping = false, seed;
+  const lvlSkills = n => ({str: n, end: n, dex: n, pie: n});
+  $('enter').onclick = startBattle;
+  $('again').onclick = startBattle;
+  $('toLoadout').onclick = () => {
+    $('battle').hidden = true;
+    $('loadout').hidden = false;
+    renderLoadout();
+  };
+  function startBattle() {
+    const members = party.filter(p => p.on).map(p => ({name: p.name, skills: lvlSkills(p.level),
+      gear: {main: p.gear.main, off: p.gear.off || null, armour: p.gear.armour || null, trinket: p.gear.trinket || null}}));
+    seed = (Math.random() * 2 ** 32) >>> 0;
+    state = C.newBattle(members, enc, seed, enc === 'mushmom' ? C.bossScale(stash.bossClears) : 1);
+    $('encName').textContent = C.ENCOUNTERS[enc].name;
+    $('loadout').hidden = true;
+    $('battle').hidden = false;
+    $('result').hidden = true;
+    drawUnits();
+    newRound();
+  }
+  function unitHtml(u) {
+    const sprite = u.boss ? BOSS : u.side === 'enemy' ? snailSvg(u.colour) : dressed(u.gear);
+    const extra = u.boss ? ' boss' + (u.enraged ? ' enraged' : '') + (u.tell ? ' tell' : '') : '';
+    const tr = u.gear?.trinket ? `<span class="trk">${icon(u.gear.trinket)}</span>` : '';
+    return `<div class="unit${u.down ? ' down' : ''}${extra}" data-id="${u.id}">
+      <div class="sprite"><div class="shadow"></div>${u.boss ? '<div class="dust"><i></i><i></i><i></i><i></i></div>' : ''}<div class="ring guard"></div><div class="ring shield"></div><div class="ring taunt"></div>
+        <div class="bob">${sprite}</div><div class="stat"></div></div>
+      <div class="info">${esc(u.name)}${tr}<div class="bar"><b></b><i style="width:${100 * u.hp / u.maxHp}%"></i></div>
+      <div class="hp">${u.hp} / ${u.maxHp}</div></div></div>`;
+  }
+  // Fit the battle line to the field: lift the horizon on short screens and shrink the characters so
+  // three party members always fit (they need about 400px at full size).
+  function fitField() {
+    const f = $('field'), h = f.clientHeight;
+    if (!h) return;
+    const horizon = h < 480 ? 20 : h < 560 ? 27 : 34;
+    f.style.setProperty('--horizon', horizon + '%');
+    const zoom = Math.max(0.5, Math.min(1, h * (0.97 - horizon / 100) / 400));
+    document.querySelectorAll('.side').forEach(el => el.style.zoom = zoom);
+  }
+  new ResizeObserver(fitField).observe($('field'));
+  function drawUnits() {
+    $('enemySide').innerHTML = state.enemies.map(unitHtml).join('');
+    $('enemySide').classList.toggle('solo', state.enemies.length === 1);
+    const boss = state.enemies.find(e => e.boss);
+    $('bossBar').hidden = !boss;
+    if (boss) setBoss(boss);
+    $('partySide').innerHTML = state.party.map(unitHtml).join('');
+    for (const p of state.party) setStatus(p);
+    setMe(state.party[0]);
+    fitField();
+  }
+  function drain(bar, pct) {
+    const chip = bar.querySelector('b'), fill = bar.querySelector('i');
+    chip.style.transition = 'none';
+    chip.style.width = fill.style.width;        // white chip shows what was just lost, then drains
+    void chip.offsetWidth;
+    chip.style.transition = '';
+    chip.style.width = pct;
+    fill.style.width = pct;
+  }
+  function setMe(u) {
+    $('meName').textContent = u.name + ' (you)';
+    drain($('meBar').querySelector('.bar'), 100 * u.hp / u.maxHp + '%');
+    $('meHp').textContent = u.hp + ' / ' + u.maxHp;
+    $('meBar').classList.toggle('down', !!u.down || u.hp === 0);
+  }
+  const unitEl = id => document.querySelector(`.unit[data-id="${id}"]`);
+  function setBoss(b) {
+    $('bossName').textContent = b.name;
+    $('bossHp').textContent = b.hp + ' / ' + b.maxHp;
+    drain($('bossBar').querySelector('.bar'), 100 * b.hp / b.maxHp + '%');
+  }
+  function setHp(u) {
+    if (u.boss) setBoss(u);
+    const el = unitEl(u.id);
+    if (!el) return;
+    drain(el.querySelector('.bar'), 100 * u.hp / u.maxHp + '%');
+    el.querySelector('.hp').textContent = u.hp + ' / ' + u.maxHp;
+    if (u.id === 'p0') setMe(u);
+  }
+  function setStatus(u) {
+    const el = unitEl(u.id);
+    if (!el || u.side !== 'party') return;
+    el.querySelector('.ring.guard').classList.toggle('on', !!u.guard);
+    el.querySelector('.ring.shield').classList.toggle('on', u.absorb > 0);
+    el.querySelector('.ring.taunt').classList.toggle('on', !!u.taunt);
+    el.querySelector('.stat').innerHTML = u.hot ? '<i style="background:#2fae2f" title="Healing over time">+</i>' : '';
+  }
+
+  // Choosing actions one living member at a time; the round starts after the last choice.
+  function newRound() {
+    picks = {};
+    order = state.party.filter(p => !p.down).map(p => p.id);
+    cursor = 0;
+    for (const p of state.party) {           // guard and taunt only last for the round they were used
+      p.guard = false;
+      p.taunt = false;
+      setStatus(p);
+    }
+    $('roundNo').textContent = 'Round ' + (state.round + 1);
+    $('cmd').hidden = false;
+    showChooser();
+  }
+  const KIND_CLASS = {heal: 'heal', hot: 'heal', shield: 'def', guard: 'def', taunt: 'def', revive: 'go'};
+  function showChooser() {
+    document.querySelectorAll('.unit').forEach(el => el.classList.remove('turn', 'pick'));
+    pending = null;
+    $('undo').disabled = cursor === 0;
+    if (cursor >= order.length) return;
+    const m = state.party.find(p => p.id === order[cursor]);
+    unitEl(m.id)?.classList.add('turn');
+    $('whoName').textContent = m.name + ' · ' + m.hp + '/' + m.maxHp + ' HP';
+    $('whoHint').textContent = `Choose an action (${cursor + 1} of ${order.length})`;
+    $('acts').innerHTML = C.choices(state, m.id).map(c => {
+      const a = C.ABILITIES[c.ability];
+      const what = {heal: a.target === 'allAllies' ? 'Heal the whole party' : 'Heal an ally', hot: 'Heal over 3 rounds', guard: 'Take less damage this round',
+        taunt: 'Enemies must hit you', shield: 'Absorb shield on an ally', revive: 'Revive at 30% · once per fight'}[a.kind]
+        || (a.target === 'allEnemies' ? 'Hits all enemies' : (a.type ? a.type[0].toUpperCase() + a.type.slice(1) + ' damage' : '')) + (a.parry ? ' · half parry' : '') + (a.critBonus ? ' · high crit' : '');
+      return `<button class="btn ${c.ready ? KIND_CLASS[a.kind] || '' : 'grey'}" data-ab="${c.ability}"${c.ready ? '' : ' disabled'}>${esc(a.name)}<small>${c.ready ? what + (a.cd ? ' · cooldown ' + a.cd : '') : 'Ready in ' + c.cd}</small></button>`;
+    }).join('');
+  }
+  $('acts').addEventListener('click', e => {
+    const b = e.target.closest('[data-ab]');
+    if (!b) return;
+    const id = order[cursor], ab = C.ABILITIES[b.dataset.ab];
+    if (['self', 'allEnemies', 'allAllies'].includes(ab.target)) return choose(id, {ability: b.dataset.ab});
+    pending = {id, ability: b.dataset.ab};
+    const pool = ab.target === 'enemy' ? state.enemies.filter(u => !u.down) : ab.target === 'ally' ? state.party.filter(u => !u.down) : state.party.filter(u => u.down);
+    if (pool.length === 1) return choose(id, {ability: b.dataset.ab, target: pool[0].id});
+    document.querySelectorAll('.unit').forEach(el => el.classList.remove('pick'));
+    pool.forEach(u => unitEl(u.id)?.classList.add('pick'));
+    $('whoHint').textContent = 'Tap a target';
+  });
+  $('field').addEventListener('click', e => {
+    if (replaying) {
+      skipping = true;
+      return;
+    }
+    const el = e.target.closest('.unit.pick');
+    if (!el || !pending) return;
+    choose(pending.id, {ability: pending.ability, target: el.dataset.id});
+  });
+  function choose(id, action) {
+    picks[id] = action;
+    cursor++;
+    if (cursor >= order.length) fight();
+    else showChooser();
+  }
+  $('undo').onclick = () => {
+    if (cursor > 0) cursor--;
+    delete picks[order[cursor]];
+    showChooser();
+  };
+  async function fight() {
+    $('cmd').hidden = true;
+    document.querySelectorAll('.unit').forEach(el => el.classList.remove('turn', 'pick'));
+    const before = state;
+    const {state: next, events} = C.resolveRound(before, picks, seed);
+    await replay(before, events);
+    state = next;
+    drawUnits();
+    if (state.over) finish();
+    else newRound();
+  }
+
+  // ---- Effects --------------------------------------------------------------------------------
+  const wait = ms => new Promise(r => skipping ? r() : setTimeout(r, ms));
+  function spot(id, dy = 0.45) {
+    const el = unitEl(id)?.querySelector('.sprite');
+    if (!el) return null;
+    const fr = $('field').getBoundingClientRect(), r = el.getBoundingClientRect();
+    return [r.left - fr.left + r.width / 2, r.top - fr.top + r.height * dy];
+  }
+  function fx(id, cls, html = '', dy) {
+    const at = spot(id, dy);
+    if (!at || skipping) return;
+    const f = document.createElement('div');
+    f.className = 'fx ' + cls;
+    f.style.left = at[0] + 'px';
+    f.style.top = at[1] + 'px';
+    f.innerHTML = html;
+    $('field').append(f);
+    setTimeout(() => f.remove(), 1100);
+  }
+  function number(id, text, cls, tag) {
+    const at = spot(id, 0.05);
+    if (!at || skipping) return;
+    const d = document.createElement('div');
+    d.className = 'dmg ' + (cls || '');
+    d.innerHTML = esc(text) + (tag ? `<span class="tag">${esc(tag)}</span>` : '');
+    d.style.left = at[0] + (Math.random() * 16 - 8) + 'px';
+    d.style.top = at[1] - 10 + 'px';
+    $('field').append(d);
+    setTimeout(() => d.remove(), 1000);
+  }
+  function restart(el, cls) {
+    el.classList.remove(...cls.split(' '));
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+  const shake = big => !skipping && restart($('field'), big ? 'bigshake' : 'shake');
+  const flash = () => !skipping && restart($('flash'), 'on');
+  const SLASH = '<svg viewBox="0 0 70 70"><path d="M8 58 Q30 30 62 10" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M14 62 Q38 36 64 22" fill="none" stroke="#bfe3ff" stroke-width="3" stroke-linecap="round"/></svg>';
+  const BURST = c => `<svg viewBox="0 0 64 64"><polygon points="32,2 38,22 58,14 44,30 62,40 40,40 44,62 32,44 20,62 24,40 2,40 20,30 6,14 26,22" fill="${c}" stroke="#fff" stroke-width="2"/></svg>`;
+
+  async function replay(before, events) {
+    replaying = true;
+    skipping = false;
+    $('skip').hidden = false;
+    const live = structuredClone(before);
+    const find = id => live.party.find(u => u.id === id) || live.enemies.find(u => u.id === id);
+    for (const ev of events) {
+      if (ev.t === 'act' && ev.stomp) {
+        const el = unitEl(ev.by);
+        el?.classList.remove('tell');
+        showBanner(find(ev.by).name + ' · ' + ev.name);
+        if (el && !skipping) restart(el, 'jump');
+        await wait(520);
+        shake(true);
+        flash();
+        fx(ev.on, 'quake', '', 0.95);
+      } else if (ev.t === 'act') {
+        const el = unitEl(ev.by);
+        showBanner(find(ev.by).name + ' · ' + ev.name);
+        el?.classList.add('lunge');
+        await wait(220);
+        el?.classList.remove('lunge');
+        if (ev.ability === 'groundPound' || ev.ability === 'cleave') {
+          shake(ev.ability === 'groundPound');
+          const mid = live.enemies.filter(e => !e.down)[1] || live.enemies.find(e => !e.down);
+          if (mid) fx(mid.id, 'wave', '', 0.9);
+        }
+      } else if (ev.t === 'hit') {
+        const u = find(ev.on);
+        u.hp = ev.hp;
+        if (ev.proc) fx(ev.on, 'spark', BURST('#ff9de2'));
+        else if (ev.enemy) fx(ev.on, ev.stomp ? 'crush' : 'spark', BURST(ev.stomp ? '#8a5a2e' : '#ff4d4d'));
+        else if (ev.type === 'crush') {
+          fx(ev.on, 'crush', BURST(ev.crit ? '#ff4d4d' : '#ffb62e'));
+          shake(ev.crit);
+        } else fx(ev.on, 'slash', SLASH);
+        if (ev.crit) flash();
+        if (ev.parried) fx(ev.on, 'spark', BURST('#fff27a'));
+        setHp(u);
+        restart(unitEl(ev.on) || document.body, 'hurt');
+        const tag = ev.parried ? 'PARRY' : ev.absorbed ? 'BLOCKED ' + ev.absorbed : ev.weak ? 'WEAK!' : ev.resist ? 'resisted' : ev.guarded ? 'guarded' : '';
+        number(ev.on, ev.dmg, (ev.crit ? 'crit ' : '') + (ev.enemy ? 'player ' : '') + (ev.aoe || ev.proc ? 'small' : ''), tag);
+        await wait(ev.aoe ? 170 : 430);
+      } else if (ev.t === 'miss') {
+        number(ev.on, 'MISS', 'miss');
+        await wait(380);
+      } else if (ev.t === 'heal') {
+        const u = find(ev.on);
+        u.hp = ev.hp;
+        setHp(u);
+        fx(ev.on, 'heal', '<i style="left:-14px">+</i><i style="left:6px;animation-delay:.15s">+</i><i style="left:-4px;animation-delay:.3s">✦</i>');
+        restart(unitEl(ev.on) || document.body, 'glow');
+        number(ev.on, '+' + ev.amount, 'heal' + (ev.tick || ev.aoe ? ' small' : ''));
+        await wait(ev.aoe ? 200 : 430);
+      } else if (ev.t === 'status') {
+        const u = find(ev.on);
+        if (ev.what === 'guard') u.guard = true;
+        if (ev.what === 'shield') u.absorb = ev.amount;
+        if (ev.what === 'taunt') u.taunt = true;
+        if (ev.what === 'hot') u.hot = {};
+        setStatus(u);
+        if (ev.what === 'shield' || ev.what === 'hot') fx(ev.on, 'holy');
+        await wait(330);
+      } else if (ev.t === 'enrage') {
+        find(ev.on).enraged = true;
+        unitEl(ev.on)?.classList.add('enraged');
+        shake(true);
+        flash();
+        await wait(700);
+      } else if (ev.t === 'proc') {
+        showBanner('Mushroom Cap · Spore Burst!', true);
+        fx(ev.by, 'proc');
+        await wait(260);
+      } else if (ev.t === 'revive' || ev.t === 'phoenix') {
+        const u = find(ev.on);
+        u.down = false;
+        u.hp = ev.hp;
+        unitEl(ev.on)?.classList.remove('down');
+        fx(ev.on, 'revive', '', 0.9);
+        setHp(u);
+        number(ev.on, '+' + ev.hp, 'heal', ev.t === 'phoenix' ? 'PHOENIX!' : 'PICKED UP');
+        await wait(600);
+      } else if (ev.t === 'down') {
+        find(ev.on).down = true;
+        unitEl(ev.on)?.classList.add('down');
+        fx(ev.on, 'stars', '★ ✦ ★', 0.1);
+        await wait(380);
+      } else if (ev.t === 'idle') {
+        showBanner(find(ev.by).name + ' does nothing');
+        await wait(300);
+      }
+    }
+    $('banner').hidden = true;
+    $('skip').hidden = true;
+    replaying = false;
+    skipping = false;
+  }
+  function showBanner(t, big) {
+    if (skipping) return;
+    $('banner').textContent = t;
+    $('banner').classList.toggle('big', !!big);
+    $('banner').hidden = false;
+  }
+
+  function confetti() {
+    const colours = ['#ffd23f', '#ff6bd0', '#5aa9ff', '#7dff7a', '#ff7a00'];
+    for (let i = 0; i < 40; i++) {
+      const c = document.createElement('i');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + '%';
+      c.style.background = colours[i % colours.length];
+      c.style.animationDuration = 1.6 + Math.random() * 1.6 + 's';
+      c.style.animationDelay = Math.random() * .5 + 's';
+      $('field').append(c);
+      setTimeout(() => c.remove(), 4000);
+    }
+  }
+  const CHEST = '<svg class="chest" viewBox="0 0 22 20" shape-rendering="crispEdges"><g class="lid"><rect x="2" y="3" width="18" height="6" fill="#271c29"/><rect x="3" y="4" width="16" height="4" fill="#c0703a"/><rect x="10" y="4" width="2" height="4" fill="#ffd23f"/></g><rect x="2" y="9" width="18" height="9" fill="#271c29"/><rect x="3" y="10" width="16" height="7" fill="#a4521c"/><rect x="9" y="10" width="4" height="3" fill="#ffd23f"/></svg>';
+  function finish() {
+    const won = state.over === 'won';
+    $('resTitle').textContent = won ? 'Victory!' : 'Your party was wiped out';
+    let body = `<p class="note">Cleared in ${state.round} round${state.round === 1 ? '' : 's'}.</p>`;
+    if (won && state.encounter === 'mushmom') {
+      confetti();
+      const first = !stash.bossClears;
+      const drop = C.rollBossLoot(stash.items, seed);
+      stash.bossClears++;
+      let rows = '';
+      if (drop.item) {
+        stash.items.push(drop.item);
+        rows += `<div class="drop got"><div class="box">${icon(drop.item)}</div><span><b>${esc(C.ITEMS[drop.item].name)}</b>! Next clear is harder and drops the other item.</span></div>`;
+      } else {
+        stash.mesos += drop.mesos;
+        rows += `<div class="drop"><div class="box">${CHEST}</div><span>Pool empty: <b>${drop.mesos} mesos</b>. She'll be tougher next time.</span></div>`;
+      }
+      if (first) {
+        stash.title = 'Mushmom Slayer · Dec';
+        rows += `<div class="drop got"><div class="box">${icon('mushroomCap')}</div><span>Exclusive: <b>Mushmom hat</b> and the title <b>Mushmom Slayer · Dec</b></span></div>`;
+      }
+      save(STASH_KEY, stash);
+      body += `<div class="loot">${rows}</div>`;
+    } else if (won) {
+      confetti();
+      const rows = state.party.map((p, i) => {
+        const drop = C.rollLoot([...STARTER, ...stash.items], seed + i * 7919);
+        if (!drop) return `<div class="drop"><div class="box">${CHEST}</div><span>${esc(p.name)}: nothing this time</span></div>`;
+        if (drop.dupe) {
+          stash.mesos += drop.mesos;
+          return `<div class="drop"><div class="box">${icon(drop.item)}</div><span>${esc(p.name)}: ${esc(C.ITEMS[drop.item].name)} again → <b>${drop.mesos} mesos</b></span></div>`;
+        }
+        stash.items.push(drop.item);
+        return `<div class="drop got"><div class="box">${icon(drop.item)}</div><span>${esc(p.name)}: <b>${esc(C.ITEMS[drop.item].name)}</b>!</span></div>`;
+      });
+      save(STASH_KEY, stash);
+      body += `<div class="loot">${rows.join('')}</div>`;
+    } else body += `<p class="note">Try a different loadout, more levels, or bring a healer.</p>`;
+    $('resBody').innerHTML = body;
+    $('result').hidden = false;
+  }
+
+  renderLoadout();
+}
+</script>
+</body>
+</html>
