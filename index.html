@@ -1686,6 +1686,7 @@ td.ok,td.warn,td.bad {
 .admGrid button:active {
   transform: scale(.97)
 }
+#forceRefresh {grid-column:1 / -1}
 .admGrid .on {
   background: var(--ink);
   color: var(--bg);
@@ -1840,6 +1841,10 @@ td.ok,td.warn,td.bad {
     <p id="backupStatus" role="status"></p>
   </details>
   <h2 class="sub">Test tools</h2>
+  <div class="admGrid">
+    <button type="button" id="forceRefresh">Force refresh for all users</button>
+  </div>
+  <p id="refreshStatus" role="status">Reloads active sessions, including yours. Unsaved logs and active rolls can finish first.</p>
   <details hidden id="localTools"><summary>Items &amp; salon</summary>
   <div class="admGrid" data-adm="items">
     <button type="button" data-i="edit" id="admEditLocks">Lock/unlock mode: off</button>
@@ -4363,10 +4368,14 @@ input::placeholder,textarea::placeholder {
     return t0 + Math.min(1, Math.max(0, (clientX - r.left - L) / (W - L - R))) * (t1 - t0)
   }
 
-  let editing = null;
+  let editing = null, logDirty = false;
+  $('f').addEventListener('input', e => {
+    if (['fPhase', 'fW', 'fKj', 'fS', 'fSt', 'fNote'].includes(e.target.id)) logDirty = true;
+  });
   // Display hint only. The database checks its own clock on every save.
   const rewardDay = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Australia/Sydney'});
   function fill(date) {
+    logDirty = false;
     const r = days.get(date) || {};
     $('fDate').value = date;
     $('fW').value = r.weight ?? '';
@@ -6840,26 +6849,48 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   }
 
   // ---- Admin: players (tokens, PIN reset) ----
-  function renderPlayers(us) {
+  function socialControl(u) {
+    if (typeof u.social_visible !== 'boolean') return '';
+    return `<button type="button" class="pillBtn" style="grid-column:1/-1" data-p="social" aria-pressed="${u.social_visible}" aria-label="Show ${esc(u.name)} on Social">Social: ${u.social_visible ? 'On' : 'Off'}</button>` +
+      (u.needs_creation ? '<span class="plTag">Hidden until character creation</span>' : '');
+  }
+  function renderPlayers(us, self) {
     if (!us) {
       $('playerList').innerHTML = '<p>Couldn’t load players.</p>';
       return
     }
     const act = us.filter(u => u.status === 'active');
-    if (!act.length) {
+    if (!act.length && !self) {
       $('playerList').innerHTML = '<p>No approved players yet.</p>';
       return
     }
-    const ready = act.some(u => 'tokens' in u);
-    $('playerList').innerHTML = (ready ? '' : '<p>Needs the database update before tokens and PINs can be changed.</p>') + act.map(u => `<div class="reqRow plRow" data-id="${esc(u.id)}" data-name="${esc(u.name)}"><b>${esc(u.name)}</b>
+    const own = self ? `<div class="reqRow plRow" data-id="${esc(self.id)}" data-name="${esc(self.name)}"><b>My character</b><div class="plResets">${socialControl(self)}</div></div>` : '';
+    const ready = !act.length || act.some(u => 'tokens' in u);
+    $('playerList').innerHTML = own + (ready ? '' : '<p>Needs the database update before tokens and PINs can be changed.</p>') + act.map(u => `<div class="reqRow plRow" data-id="${esc(u.id)}" data-name="${esc(u.name)}"><b>${esc(u.name)}</b>
     <span class="tk">Tokens</span><input type="number" inputmode="numeric" min="0" max="9999" step="1" value="${ready ? Number(u.tokens) || 0 : ''}" aria-label="${esc(u.name)}’s tokens" form="goalEditorNoForm"${ready ? '' : ' disabled'}>
-    <button type="button" class="pillBtn" data-p="tokens"${ready ? '' : ' disabled'}>Set</button><div class="plResets"><button type="button" class="pillBtn no" data-p="pin"${ready ? '' : ' disabled'}>Reset PIN</button><button type="button" class="pillBtn no" data-p="inv">Reset items</button>${u.remake_requested ? `<span class="plTag">${esc(u.name)} asked to remake their character</span><button type="button" class="pillBtn" data-p="remake-yes">Approve remake</button><button type="button" class="pillBtn no" data-p="remake-no">Decline</button>` : ''}</div></div>`).join('');
+    <button type="button" class="pillBtn" data-p="tokens"${ready ? '' : ' disabled'}>Set</button><div class="plResets"><button type="button" class="pillBtn no" data-p="pin"${ready ? '' : ' disabled'}>Reset PIN</button><button type="button" class="pillBtn no" data-p="inv">Reset items</button>${socialControl(u)}${u.remake_requested ? `<span class="plTag">${esc(u.name)} asked to remake their character</span><button type="button" class="pillBtn" data-p="remake-yes">Approve remake</button><button type="button" class="pillBtn no" data-p="remake-no">Decline</button>` : ''}</div></div>`).join('');
   }
   $('playerList').addEventListener('click', async e => {
     const b = e.target.closest('[data-p]');
     if (!b) return;
     const row = b.closest('.plRow'), id = row.dataset.id, nm = row.dataset.name;
     if (!me.admin) return;
+    if (b.dataset.p === 'social') {
+      const visible = b.getAttribute('aria-pressed') !== 'true';
+      b.disabled = true;
+      try {
+        const {data, error} = await sb.rpc('admin_set_social_visible', {p_token: token, p_profile: id, p_visible: visible});
+        if (error || data !== visible) throw new Error();
+        b.setAttribute('aria-pressed', String(visible));
+        b.textContent = visible ? 'Social: On' : 'Social: Off';
+        admMsg('Social visibility saved for ' + nm + '.');
+      } catch {
+        admMsg('Couldn’t save Social visibility. Try again.');
+      } finally {
+        b.disabled = false;
+      }
+      return;
+    }
     if (b.dataset.p === 'remake-yes' || b.dataset.p === 'remake-no') {
       const yes = b.dataset.p === 'remake-yes';
       b.disabled = true;
@@ -7097,7 +7128,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   async function loadRequests() {
     if (!me.admin) return;
     const {data, error} = await sb.rpc('admin_list_requests', {p_token: token});
-    renderPlayers(error || !data || data.error ? null : data.users || []);
+    renderPlayers(error || !data || data.error ? null : data.users || [], data?.self);
     if (error || !data || data.error) {
       $('reqList').innerHTML = `<p>${esc((data && data.error) || 'Couldn’t load requests.')}</p>`;
       return
@@ -7137,6 +7168,74 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     loadRequests();
   });
   // ---- Admin test lab ----
+  // Per-tab baseline so one open tab cannot consume another tab's refresh.
+  let refreshWatch = null;
+  function stopRefreshWatch() {
+    clearTimeout(refreshWatch?.timer);
+    refreshWatch = null;
+  }
+  function watchRefresh() {
+    stopRefreshWatch();
+    refreshWatch = {session: token, revision: null, pending: false, checking: false};
+    checkRefresh();
+  }
+  async function checkRefresh() {
+    const watch = refreshWatch;
+    if (!watch || watch.checking || watch.session !== token || document.hidden) return;
+    const active = () => refreshWatch === watch && token === watch.session;
+    clearTimeout(watch.timer);
+    watch.checking = true;
+    try {
+      if (!watch.pending) {
+        const {data, error} = await sb.rpc('get_refresh_revision', {p_token: watch.session});
+        if (!active() || error || !Number.isSafeInteger(data)) return;
+        if (watch.revision === null) watch.revision = data;
+        if (data > watch.revision) watch.pending = true;
+      }
+      if (!watch.pending) return;
+      await Promise.allSettled([wornSave, salonSave]);
+      if (!active() || document.hidden || navigator.onLine === false) return;
+      if (logDirty || tEdit || $('saveBtn').disabled || !$('reel').hidden ||
+          document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select')) {
+        if (!watch.notified) {
+          toast('<span>Refresh pending. Finish your current task first.</span>');
+          watch.notified = true;
+        }
+        return
+      }
+      // Request a fresh document without clearing saved credentials or user data.
+      const url = new URL(location.href);
+      url.searchParams.set('refresh', Date.now());
+      stopRefreshWatch();
+      location.replace(url.href);
+    } catch {
+      // A disconnected client checks again on reconnect.
+    } finally {
+      watch.checking = false;
+      if (active() && !document.hidden) watch.timer = setTimeout(checkRefresh, watch.pending ? 1500 : 30000);
+    }
+  }
+  document.addEventListener('visibilitychange', checkRefresh);
+  window.addEventListener('online', checkRefresh);
+  $('forceRefresh').onclick = async () => {
+    const watch = refreshWatch;
+    if (!me.admin || !watch || !confirm('Refresh the app for everyone, including you? Active users will reload within 30 seconds once their current task is finished.')) return;
+    const button = $('forceRefresh');
+    button.disabled = true;
+    try {
+      const {data, error} = await sb.rpc('admin_force_refresh', {p_token: watch.session});
+      if (watch !== refreshWatch) return;
+      if (error || !Number.isSafeInteger(data)) throw new Error();
+      $('refreshStatus').textContent = 'Refresh requested for all users.';
+      watch.pending = true;
+      clearTimeout(watch.timer);
+      watch.timer = setTimeout(checkRefresh, 1200);
+    } catch {
+      $('refreshStatus').textContent = 'Could not confirm the refresh. Check your connection.';
+    } finally {
+      button.disabled = false;
+    }
+  };
   let adminLockAll = false;
   function admMsg(t) {
     $('admMsg').textContent = t
@@ -7640,8 +7739,8 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
         node.style.setProperty('--size', scale);
         if (player.name.length > 14) node.classList.add('longName');
         node.innerHTML = dressedStarter({player}) +
-          '<div class="mapTag"><b>' + esc(player.name) + '</b><span>' + esc(player.month) + ' · ' +
-          player.loggedDays + (player.loggedDays === 1 ? ' day' : ' days') + '</span></div>';
+          '<div class="mapTag"><b>' + esc(player.name) + '</b><span>' + esc(player.month) + '. ' +
+          player.loggedDays + '/' + player.monthDays + '</span></div>';
         node.querySelector('svg').setAttribute('aria-hidden', 'true');
         return node
       });
@@ -7650,7 +7749,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
         socialWalk(node, data[i], positions[i], i);
         startMapleIdle(node.querySelector('svg'), data[i]);
       });
-      count.textContent = data.length + (data.length === 1 ? ' player' : ' players');
+      count.textContent = !data.length ? 'No visible characters yet' : data.length + (data.length === 1 ? ' player' : ' players');
       fitPlayers();
     } catch {
       if (current()) count.textContent = 'Refresh to retry';
@@ -7735,6 +7834,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   }
 
   function showSignedOut() {
+    stopRefreshWatch();
     sceneLoad = null;
     socialRequest++;
     $('socialMap').replaceChildren();
@@ -7771,6 +7871,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     load();
     initReelBag();
     refreshMe(profile);
+    watchRefresh();
   }
   if (!sb) {
     document.body.classList.add('out');
