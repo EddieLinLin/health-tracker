@@ -1,6 +1,6 @@
 // Lets the app open quickly and install to the home screen.
 // Only the app's own files are cached; your data always comes live from Supabase.
-const CACHE = 'tracker-v18';
+const CACHE = 'tracker-v19';
 const FILES = [
   './',
   'index.html',

@@ -570,8 +570,8 @@ button.goal {
   display: flex;
   align-items: center
 }
-.tgtLine.spacer {
-  display: block
+#weightReward {
+  cursor: default
 }
 .tgt {
   border: 0;
@@ -995,6 +995,9 @@ button.goal {
 body[data-tab=log] .pane:not([data-pane=log]),body[data-tab=weeks] .pane:not([data-pane=weeks]),body[data-tab=days] .pane:not([data-pane=days]),body[data-tab=character] .pane:not([data-pane=character]),body[data-tab=admin] .pane:not([data-pane=admin]),body:not([data-tab=admin]) #admin {
   display: none
 }
+body[data-tab=social] .pane:not([data-pane=social]) {
+  display: none
+}
 body:not(.admin) .adminOnly {
   display: none!important
 }
@@ -1157,10 +1160,10 @@ body:not(.out) {
   <h2>My character <span id="charSave" class="charSave"></span><button type="button" class="themeBtn" id="themeChar" role="switch" aria-checked="false" aria-label="Switch to dark mode"><span class="track"><svg class="t-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg><svg class="t-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.2A9 9 0 1 0 16.5 20.8 9.6 9.6 0 0 1 16.5 3.2z"/></svg><span class="knob"></span></span></button></h2>
   <div class="charWin">
     <div class="stage" id="stage"></div>
+    <button type="button" class="pillBtn" id="remakeBtn" hidden>Remake</button>
     <div class="charInfo">
       <div class="ciRow"><span>NAME</span><b id="ciName">–</b></div>
       <div class="ciRow" id="mesoRow" hidden><span>MESOS</span><b id="mesoBalance" aria-live="polite">0</b></div>
-      <div class="ciRow"><span>COLLECTION</span><b id="collectTxt">–</b></div>
     </div>
   </div>
   <h2 class="sub invHead" id="invHead">Item inventory</h2>
@@ -1295,7 +1298,7 @@ textarea {
       <label>Phase<select id="fPhase"><option>Cutting</option><option>Maintenance</option><option>Bulking</option><option>Deload</option></select></label>
     </div>
     <div class="row">
-      <label>Weight (kg)<span class="tgtLine spacer" aria-hidden="true"></span><input id="fW" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="72.0"></label>
+      <label>Weight (kg)<span class="tgtLine" aria-hidden="true"><span class="tgt" id="weightReward"></span></span><input id="fW" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="72.0"></label>
       <div class="fl"><div class="lh"><label for="fKj">Intake (<span class="uL">kJ</span>)</label><button type="button" class="sw" id="unitSw" role="switch" aria-checked="false" aria-label="Show intake in Calories"><span class="tr"></span></button></div><div class="tgtLine" data-goal="intake"><button type="button" class="tgt" data-goal="intake"></button><span class="tgtEd" hidden><input class="tgtIn" form="goalEditorNoForm" type="number" inputmode="numeric" step="1" min="0" placeholder="None" aria-label="intake target"><button type="button" class="tgtOk" aria-label="Save intake target"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><button type="button" class="tgtX" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div><input id="fKj" type="number" inputmode="numeric" step="1" min="0" max="40000" placeholder="8000"></div>
       <div class="fl"><label for="fS">Sleep score</label><div class="tgtLine" data-goal="sleep"><button type="button" class="tgt" data-goal="sleep"></button><span class="tgtEd" hidden><input class="tgtIn" form="goalEditorNoForm" type="number" inputmode="numeric" step="1" min="50" max="99" placeholder="80" aria-label="sleep target"><button type="button" class="tgtOk" aria-label="Save sleep target"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><button type="button" class="tgtX" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div><input id="fS" type="number" inputmode="numeric" step="1" min="0" max="100" placeholder="80"></div>
       <div class="fl"><label for="fSt">Steps</label><div class="tgtLine" data-goal="steps"><button type="button" class="tgt" data-goal="steps"></button><span class="tgtEd" hidden><input class="tgtIn" form="goalEditorNoForm" type="number" inputmode="numeric" step="1" min="1000" max="50000" placeholder="10000" aria-label="steps target"><button type="button" class="tgtOk" aria-label="Save steps target"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><button type="button" class="tgtX" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div><input id="fSt" type="number" inputmode="numeric" step="1" min="0" max="200000" placeholder="10000"></div>
@@ -1624,11 +1627,24 @@ td.ok,td.warn,td.bad {
   <button id="more" type="button" hidden>Show more</button>
 </div></section>
 
+<section id="social" class="pane" data-pane="social"><div class="wrap">
+  <h2>Social <button type="button" class="pillBtn" id="socialRefresh" aria-label="Refresh players">↻</button></h2>
+  <div id="socialBar"><strong>Henesys Training Ground</strong><span role="status" id="socialCount"></span></div>
+  <div id="socialView" tabindex="0" role="region" aria-label="Player map">
+    <div id="socialMap" role="list"></div>
+  </div>
+  <div id="socialHint">
+    <button type="button" id="mapMinus" aria-label="Zoom map out">−</button>
+    <button type="button" id="mapHome">Fit players</button>
+    <button type="button" id="mapPlus" aria-label="Zoom map in">+</button>
+  </div>
+</div></section>
 <nav class="tabs2" id="tabs2" aria-label="Sections"><div class="wrap" role="tablist">
   <button type="button" role="tab" data-tab="log" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Log</span></button>
   <button type="button" role="tab" data-tab="weeks" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 14h4M7 17h8"/></svg><span>Weekly</span></button>
   <button type="button" role="tab" data-tab="days" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>Days</span></button>
   <button type="button" role="tab" data-tab="character" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Char</span></button>
+  <button type="button" role="tab" data-tab="social" aria-selected="false" aria-controls="social"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="4" cy="9" r="2.5"/><circle cx="20" cy="9" r="2.5"/><circle cx="12" cy="7" r="3"/><path d="M1 18q0-5 5-5m12 0q5 0 5 5M6 21a6 6 0 0 1 12 0"/></svg><span>Social</span></button>
   <button type="button" role="tab" data-tab="admin" aria-selected="false" class="adminOnly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span>Test</span></button>
 </div></nav>
 
@@ -1812,8 +1828,8 @@ td.ok,td.warn,td.bad {
   <details open><summary>Players · Tokens &amp; PINs</summary>
     <div class="reqList" id="playerList"><p>Loading…</p></div>
   </details>
-  <details hidden id="localCurrency" open><summary>Currency · This browser</summary>
-  <p>Mesos and beauty coupons are shared on this browser. Reel rolls cost the admin 1 token each, like everyone; admin salon coupons are unlimited.</p>
+  <details hidden id="localCurrency" open><summary>Currency · Your account</summary>
+  <p>Your own mesos and beauty coupons, saved on the server. Reel rolls cost the admin 1 token each, like everyone; admin salon coupons are unlimited.</p>
   <div class="admMeso"><label for="admCoupons">Standard coupons</label><input id="admCoupons" type="number" inputmode="numeric" min="0" step="1" form="goalEditorNoForm"><button type="button" class="pillBtn" id="admCouponSet">Set</button></div>
   <div class="admMeso"><label for="admPremium">Premium coupons</label><input id="admPremium" type="number" inputmode="numeric" min="0" step="1" form="goalEditorNoForm"><button type="button" class="pillBtn" id="admPremiumSet">Set</button></div>
   <div class="admMeso"><label for="admMesos">Mesos</label><input id="admMesos" type="number" inputmode="numeric" min="0" step="1" form="goalEditorNoForm"><button type="button" class="pillBtn" id="admMesoSet">Set</button></div>
@@ -1829,20 +1845,24 @@ td.ok,td.warn,td.bad {
     <button type="button" data-i="edit" id="admEditLocks">Lock/unlock mode: off</button>
     <button type="button" data-i="unlock">Unlock all items</button>
     <button type="button" data-i="lock">Lock all items</button>
+    <button type="button" data-i="sync">Copy my reviews to the server</button>
+    <button type="button" data-i="gm">My character: male</button>
+    <button type="button" data-i="gf">My character: female</button>
   </div>
+  <p>Item and salon unlocks here change your own admin account on the server.</p>
   <div hidden id="salonReviewLink">
   <h3>Salon premium review</h3>
   <p>Mark which of the 30 collab hairs need a premium coupon. Opens in its own tab; changes show up here straight away.</p>
   <p><a class="pillBtn" href="./salon-review.html" target="_blank" rel="noopener">Open salon review</a></p>
   </div>
   </details><details><summary>Save celebrations &amp; sounds</summary>
-  <p>Jumps to the Log tab and plays the animation on today's targets. No data is saved.</p>
+  <p>Preview tokens for recorded fields. No data is saved.</p>
   <div class="admGrid" data-adm="cele">
-    <button type="button" data-r="hhh">3 hits · 3 tokens</button>
-    <button type="button" data-r="hmh">2 hits · 1 miss</button>
-    <button type="button" data-r="hmm">1 hit · 2 misses</button>
-    <button type="button" data-r="mmm">All missed</button>
-    <button type="button" data-r="www">3 already won (gold)</button>
+    <button type="button" data-r="hhhh">4 tokens</button>
+    <button type="button" data-r="hhh">3 tokens</button>
+    <button type="button" data-r="hh">2 tokens</button>
+    <button type="button" data-r="h">1 token</button>
+    <button type="button" data-r="www">4 already earned</button>
     <button type="button" data-r="clear">Clear colours</button>
   </div>
   <h3>Token effects</h3>
@@ -1882,6 +1902,35 @@ td.ok,td.warn,td.bad {
   </div>
   </details>
 </div></section>
+<dialog id="ccWin" aria-labelledby="ccTitle">
+<div class="ccFrame">
+  <h2 id="ccTitle">Create your character</h2>
+  <div class="charWin">
+    <div class="stage" id="ccPreview"></div>
+    <div class="charInfo"><div class="ciRow"><span>CHARACTER</span><b id="ccSum">–</b></div></div>
+  </div>
+  <div class="ccScroll">
+    <h3 class="ccSub">Character</h3>
+    <div class="invModes" id="ccGender" aria-label="Character"><button type="button" data-g="m">Male</button><button type="button" data-g="f">Female</button></div>
+    <h3 class="ccSub">Skin tone <span id="ccSkinName"></span></h3>
+    <div class="inv"><div class="opts ccSw" id="ccSkin" aria-label="Skin tone"></div></div>
+    <h3 class="ccSub">Hair <span id="ccHairName"></span></h3>
+    <div class="inv"><div class="opts" id="ccHair" aria-label="Hair"></div><div class="opts" id="ccHairCol" aria-label="Hair colour"></div></div>
+    <h3 class="ccSub">Face <span id="ccFaceName"></span></h3>
+    <div class="inv"><div class="opts" id="ccFace" aria-label="Face"></div><div class="opts" id="ccEye" aria-label="Eye colour"></div></div>
+  </div>
+  <p id="ccMsg" role="alert"></p>
+  <button type="button" id="ccDone" class="save">Create character</button>
+  <button type="button" id="ccOut" class="ccOut">Sign out</button>
+</div></dialog>
+<dialog id="invDialog" aria-labelledby="invHeading">
+<form id="invForm">
+  <strong id="invHeading"></strong>
+  <p>Clears every item they've won, their outfit, and their salon styles and look, straight away, and sends them back to character creation. Mesos and coupons are kept.</p>
+  <label>Your admin PIN<input type="password" autocomplete="current-password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required id="invPin"></label>
+  <p id="invError" role="alert"></p>
+  <div class="admGrid"><button type="button" id="cancelInv">Cancel</button><button id="saveInv">Reset items</button></div>
+</form></dialog>
 <dialog id="pinDialog" aria-labelledby="pinHeading">
 <form id="pinForm">
   <strong id="pinHeading"></strong>
@@ -1919,11 +1968,20 @@ td.ok,td.warn,td.bad {
 }
 #admin .plRow {
   display: grid;
-  grid-template-columns: 1fr auto auto auto;
+  grid-template-columns: 1fr auto auto;
   gap: 5px
 }
 #admin .plRow b {
   grid-column: 1/-1
+}
+#admin .plResets {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px
+}
+#admin .plResets .pillBtn {
+  white-space: nowrap
 }
 #admin .admMeso {
   display: grid;
@@ -1951,7 +2009,47 @@ td.ok,td.warn,td.bad {
   z-index: 2;
   margin-bottom: 8px
 }
-#pinDialog {
+#ccWin{width:100%;max-width:560px;height:100%;max-height:100dvh;margin:auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 calc(env(safe-area-inset-bottom,0px) + 8px);border:0;background:transparent;color:var(--ink);font-family:var(--px)}
+#ccWin::backdrop{background:var(--bg) linear-gradient(#7fc4ec 0,#b5def5 220px,#d6eefb 100%)}
+:root.dark #ccWin::backdrop{background:var(--bg)}
+#ccWin .ccFrame{display:flex;flex-direction:column;height:100%;background:var(--pan);border:1px solid var(--frO);border-radius:6px;padding:0 13px 10px;margin:0 8px;box-shadow:inset 0 0 0 1px var(--frHi),inset 0 0 0 5px #394550,inset 0 0 0 6px #768591,inset 0 0 0 7px var(--frD),0 2px 5px #07172570}
+#ccWin h2{margin:0 -13px 10px;padding:7px 10px 6px;border-radius:5px 5px 0 0;border-bottom:1px solid #132332;background:var(--metal);color:#ffef74;text-shadow:0 1px 1px #000;box-shadow:inset 0 1px #ffffff75,inset 0 -1px #131f29;font-size:13px;line-height:1.2}
+#ccWin .charWin{flex-shrink:0}
+#ccWin #ccPreview{--ccH:clamp(120px,24dvh,200px);height:var(--ccH);padding:0!important;overflow:hidden;background:var(--village,none) center bottom/cover no-repeat,linear-gradient(#59abe1,#c4edff 61%,#8dc96f 62%,#4a995e)!important}
+#ccWin #ccPreview>svg{width:auto!important;height:calc(var(--ccH) * .92)!important;overflow:visible;image-rendering:pixelated}
+#ccWin .ccScroll{flex:1;min-height:0;overflow-y:auto;margin:6px -4px 8px;padding:0 4px;scrollbar-width:thin}
+#ccWin .ccSub{margin:8px 0 4px;padding:4px 8px;border:1px solid #147791;border-radius:2px;background:var(--cyan);color:#fff;text-shadow:0 1px 1px #005172;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+#ccWin .ccSub:first-child{margin-top:2px}
+#ccWin .ccSub span{text-transform:none;font-weight:700;opacity:.9}
+#ccWin .invModes{margin:0}
+#ccWin .invModes button[aria-pressed=true]{color:#fff;border-color:#0d3c78;background:linear-gradient(#6fb6ff 0 50%,#2d7fe0 50%);text-shadow:0 1px 1px #0d3c78}
+#ccWin .invModes button[data-g=f][aria-pressed=true]{border-color:#8c1a55;background:linear-gradient(#ff94c8 0 50%,#f43787 50%);text-shadow:0 1px 1px #641328}
+#ccWin .inv .opts{max-height:none;overflow:visible}
+#ccWin .inv .opts+.opts{margin-top:3px}
+#ccWin .opts[hidden]{display:none!important}
+#ccWin .inv .opts.ccSw{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+#ccWin .inv .ccSw .opt{aspect-ratio:auto;height:44px}
+#ccWin .inv .opt[aria-pressed=true]{outline:2px solid #f43787;outline-offset:-2px}
+#ccWin #ccMsg{min-height:1.2em;margin:0 0 6px;font-size:12px;font-weight:700;color:#c0392b;text-align:center}
+#ccWin #ccMsg:empty{min-height:0;margin:0}
+#ccWin #ccDone{width:100%;flex-shrink:0}
+#ccWin .ccOut{flex-shrink:0;margin:8px auto 0;border:0;background:none;color:var(--mute);text-decoration:underline;font:700 11px var(--px);cursor:pointer}
+/* Char tab, compact: Remake sits on the scene; info is a 2x2 grid; categories fit one row. */
+#character .charWin{position:relative}
+#character #remakeBtn{position:absolute;top:10px;right:10px;z-index:2;min-height:0!important;height:22px;padding:0 10px!important;font-size:10px!important;line-height:1}
+#character .charInfo{grid-template-columns:1fr 1fr;gap:3px}
+#character .ciRow{grid-template-columns:auto minmax(0,1fr)}
+#character .ciRow span{padding:4px 6px;font-size:9px;display:flex;align-items:center}
+#character .ciRow b{padding:3px 6px;display:flex;align-items:center;min-height:24px}
+#character .inv .slotTabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));overflow:hidden!important;gap:2px!important}
+#character .inv .slotTabs button{min-width:0!important;padding:0 2px!important;font-size:9.5px!important;letter-spacing:-.02em!important}
+#character .inv .slotTabs:has([data-salon-slot]){grid-template-columns:repeat(4,minmax(0,1fr))}
+/* Item tiles and icons 10% smaller */
+#character .inv .opt[data-reel-id]{height:54px}
+#character .inv .opt[data-reel-id] img{width:40px;height:40px}
+#character .inv .opt svg.sprite{width:41px!important;height:54px!important}
+#admin .plTag{grid-column:1/-1;font-size:12px;font-weight:700;color:#f43787}
+#invDialog, #pinDialog {
   background: var(--pan);
   color: var(--ink);
   width: min(330px,92vw);
@@ -1959,15 +2057,15 @@ td.ok,td.warn,td.bad {
   border-radius: 8px;
   margin: auto
 }
-#pinDialog::backdrop {
+#invDialog::backdrop, #pinDialog::backdrop {
   background: #102033aa
 }
-#pinDialog input {
+#invDialog input, #pinDialog input {
   display: block;
   width: 100%;
   margin: 4px 0 12px
 }
-#pinDialog .admGrid button {
+#invDialog .admGrid button, #pinDialog .admGrid button {
   color: var(--ink)!important
 }
 </style>
@@ -3114,6 +3212,20 @@ body[data-tab=character] #character .charWin .stage {
   flex: 1;
   min-height: 150px
 }
+/* The scene keeps a fixed share of the screen; any spare height goes to the item grid. */
+body[data-tab=character] #character .charWin {
+  flex: 0 0 auto!important
+}
+body[data-tab=character] #character .charWin .stage {
+  flex: none!important;
+  height: clamp(120px, calc(100dvh - 530px), 28dvh);   /* shorter on small phones */
+  min-height: 120px
+}
+/* Zoom the training ground around the grass at the character's feet. */
+body[data-tab=character] #character .charWin #stage {
+  background-size: auto 253%, auto, auto!important;
+  background-position: 50% 78.7%, center, center!important
+}
 body[data-tab=character] #character .charWin .stage svg {
   height: 92%!important;
   width: auto!important;
@@ -3191,7 +3303,16 @@ body[data-tab=character] #character {
   white-space: nowrap
 }
 .pane>.wrap>h2.invHead {
-  margin-top: 10px!important
+  position: absolute!important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  margin: 0!important;
+  padding: 0!important
+}
+#character .charWin+h2.invHead+.inv {
+  margin-top: 6px
 }
 .invModes {
   display: grid;
@@ -4243,6 +4364,8 @@ input::placeholder,textarea::placeholder {
   }
 
   let editing = null;
+  // Display hint only. The database checks its own clock on every save.
+  const rewardDay = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Australia/Sydney'});
   function fill(date) {
     const r = days.get(date) || {};
     $('fDate').value = date;
@@ -4254,7 +4377,13 @@ input::placeholder,textarea::placeholder {
     $('fNote').value = r.note ?? '';
     if (r.phase) $('fPhase').value = r.phase;
     editing = days.has(date) ? date : null;
-    $('editNote').textContent = editing ? 'Editing ' + fmtD(date) + ' — saving will update this day.' : '';
+    const editHint = editing ? 'Editing ' + fmtD(date) + ' — saving will update this day.' : '';
+    const today = rewardDay.format(new Date());
+    const earliest = new Date(today + 'T00:00:00Z');
+    earliest.setUTCDate(earliest.getUTCDate() - 2);
+    const rewardHint = date > today || date < earliest.toISOString().slice(0, 10)
+      ? 'Tokens are available for today and the previous two days only (Sydney time).' : '';
+    $('editNote').textContent = [editHint, rewardHint].filter(Boolean).join(' ');
     setPlaceholders();
     if (typeof renderGoals === 'function') renderGoals();
   }
@@ -4434,14 +4563,14 @@ input::placeholder,textarea::placeholder {
       const grants = Array.isArray(res?.earned) ? res.earned : [];
       const earned = [...grants];
       // Some saves report the balance change without naming every grant.
-      const gained = typeof res?.tokens === 'number' ? Math.min(3, res.tokens - me.tokens) : 0;
+      const gained = !Array.isArray(res?.earned) && typeof res?.tokens === 'number' ? Math.min(4, res.tokens - me.tokens) : 0;
       if (gained > earned.length) {
-        const missing = goalState(date).filter(x => x.met && !x.won && !earned.includes(x.g));
-        while (earned.length < gained)earned.push(missing.shift()?.g || 'bonus');
+        const missing = Object.keys(entryFields).filter(g => doc[entryFields[g]] != null && !me.grants.some(x => x.date === date && x.goal === g));
+        while (earned.length < gained) earned.push(missing.shift() || 'bonus');
       }
       if (res && typeof res.tokens === 'number') {
         me.tokens = res.tokens;
-        grants.forEach(g => me.grants.push({date, goal: g}));
+        earned.forEach(g => me.grants.push({date, goal: g}));
         showTokens(false, me.tokens - earned.length)
       }
       celebrate(date, doc, earned);
@@ -4666,6 +4795,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       } else if (e.key === 'Escape') showTarget()
     });
   });
+  const entryFields = {weight: 'weight', intake: 'kj', sleep: 'sleep', steps: 'steps'};
   function goalState(date) {
     const n = id => {
       const v = $(id).value.trim();
@@ -4694,11 +4824,14 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     const date = $('fDate').value;
     if (!date) return;
     const R = lastResult && lastResult.date === date ? lastResult : null;
+    const weightWon = me.grants.some(x => x.date === date && x.goal === 'weight');
+    $('weightReward').className = 'tgt' + (weightWon ? ' won' : '');
+    $('weightReward').innerHTML = weightWon ? TICKET_SVG + 'Recorded' : '';
     goalState(date).forEach(x => {
       const el = document.querySelector(`button.tgt[data-goal=${x.g}]`);
       if (!el) return;
       const r = R ? R.res[x.g] : null, state = r === 'hit' ? 'hit' : r === 'miss' ? 'miss' : x.won ? 'won' : x.met ? 'met' : '';
-      const icon = x.won && r !== 'miss' ? TICKET_SVG : r === 'hit' || x.met ? CHECK_SVG : r === 'miss' ? CROSS_SVG : '';
+      const icon = x.won ? TICKET_SVG : r === 'hit' || x.met ? CHECK_SVG : r === 'miss' ? CROSS_SVG : '';
       el.className = 'tgt' + (state ? ' ' + state : '') + (R && R.anim && r ? ' pop' : '');
       el.style.animationDelay = R && R.anim ? ['intake', 'sleep', 'steps'].indexOf(x.g) * 110 + 'ms' : '';
       el.innerHTML = icon + esc(x.label) + '<svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
@@ -4879,11 +5012,11 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     void btn.offsetWidth;
     btn.classList.add('saved');
     sfx('save');
-    if (Object.values(res).includes('miss') && !Object.values(res).includes('hit')) setTimeout(() => sfx('miss'), 180);
+    if (!earned.length && Object.values(res).includes('miss') && !Object.values(res).includes('hit')) setTimeout(() => sfx('miss'), 180);
     if (navigator.vibrate) try {
       navigator.vibrate(earned.length ? [18, 40, 18] : 12)
     } catch (e){}
-    const sources = {};
+    const sources = {weight: $('fW')};
     document.querySelectorAll('button.tgt[data-goal]').forEach(c => sources[c.dataset.goal] = c);
     setTimeout(() => {
       if (lastResult) lastResult.anim = false
@@ -4981,8 +5114,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       $('salonRoom').style.setProperty('--salon-image', 'url("' + art.salon + '")');
       giftSheet.src = art['gift-sheet'];
       POOL.splice(0, POOL.length, ...art.mapleReel);
-      initReelBag();
-      if (!reelBag) throw new Error('Inventory unavailable');
+      if (!(await initReelBag())) throw new Error('Inventory unavailable');
       drawSalon();
       setSpinUi();
       if (me.admin) {
@@ -5026,7 +5158,9 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     const salon = document.createElement('script');
     salon.src = './salon-local.js';
     salon.onload = () => {
+      if (document.body.dataset.tab === 'social') loadSocial();
       updateSalonAccess();
+      maybeCreate();
       drawSalon();
       if (ch.loaded) {
         drawStage();
@@ -5064,6 +5198,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   const gearPool = () => POOL.filter(i => !i.coupon);
   const reviewBase = new Map(), reviewKey = 'tracker.itemTiers.v1';
   function initReview() {
+    return;   // Rarities now come from the server catalogue (Test → Copy my reviews to the server).
     const items = gearPool();
     let saved = {};
     try {
@@ -5246,9 +5381,9 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     }
   }
 
-  // One spin request per paid spin. It is kept in this browser until its prizes are awarded:
-  //  paid:false  sent but not confirmed (retry reuses the same id, so the server never charges twice)
-  //  paid:true   charged; the lanes still owe their prizes (survives a reload)
+  // One request id per paid spin, kept in this browser until its lanes have played. The server
+  // remembers the prizes for that id, so a retry (lost reply, reload mid-spin) shows the same prizes
+  // again instead of charging twice.
   const owedKey = () => 'reel-pending-v1:' + (myName || '');
   function owedSpin() {
     try {
@@ -5265,24 +5400,26 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     } catch {}
   }
   const newRequestId = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
-  async function payForSpin(count) {
+  async function requestSpin(count) {
     let o = owedSpin();
-    if (o?.paid) return o;
     if (!o) {
       o = {id: newRequestId(), count, paid: false};
       setOwed(o)
     }
     const timeout = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000));
-    const {data, error} = await Promise.race([sb.rpc('spend_reel_tokens', {p_token: token, p_rolls: o.count, p_request: o.id}), timeout]);
+    const {data, error} = await Promise.race([sb.rpc('spin_reel', {p_token: token, p_rolls: o.count, p_request: o.id, p_force: me.admin && reel.force || null}), timeout]);
     if (error) throw error;
     if (typeof data?.tokens === 'number') me.tokens = data.tokens;
-    if (!data?.charged) {
+    if (!data?.charged || !Array.isArray(data.prizes)) {
       setOwed(null);
       return null
     }
-    o = {...o, paid: true};
-    setOwed(o);
-    return o
+    setOwed({...o, paid: true});
+    return data
+  }
+  function prizeItem(p) {
+    return POOL.find(i => i.id === p.id) || (window.mapleCoupons || []).find(c => c.id === p.id) ||
+      {id: p.id, name: p.kind === 'item' ? 'New item' : 'Beauty Coupon', rarity: p.rarity, coupon: p.kind === 'coupon_prem' ? 'prem' : p.kind === 'coupon_std' ? 'std' : undefined};
   }
   async function spinReel() {
     if (reel.spinning || reel.paying || $('reel').hidden) return;
@@ -5290,14 +5427,14 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     reelTokens();
     const count = reel.count;
     if (!count) return;
+    let result = null, wins = null;
     if (!reelPreview()) {
       reel.paying = true;
       $('rClose').disabled = true;
       reelTokens();
       $('rRes').textContent = 'Paying ' + count + ' token' + (count > 1 ? 's' : '') + '…';
-      let paid = null;
       try {
-        paid = await payForSpin(count)
+        result = await requestSpin(count)
       } catch (err) {
         reel.paying = false;
         $('rClose').disabled = false;
@@ -5314,13 +5451,14 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       }
       reel.paying = false;
       showTokens();
-      if (!paid) {
+      if (!result) {
         $('rClose').disabled = false;
         reelTokens();
         $('rRes').textContent = 'Not enough tokens for ' + count + ' roll' + (count > 1 ? 's' : '') + '.';
         return
       }
-      reel.count = paid.count;
+      wins = result.prizes.map(p => ({it: prizeItem(p), payout: p.payout || 0}));
+      reel.count = wins.length;
     }
     const lanesToSpin = reel.count;
     reel.spinning = true;
@@ -5329,22 +5467,23 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     $('rRes').textContent = 'Spinning…';
     const active = rollOrder.slice(0, lanesToSpin);
     const start = performance.now();
-    Promise.all(active.map((lane, i) => spinLane(lane, i, start))).then(wins => {
+    // Preview spins (no inventory loaded) pick locally and award nothing.
+    const targets = active.map((_, i) => wins ? wins[i].it : pickItem(reel.force || rollRarity()));
+    Promise.all(active.map((lane, i) => spinLane(lane, i, start, targets[i]))).then(landed => {
       $('rWin').classList.add('done');
       sfx('thunk');
-      reel.prizes = wins.map(it => ({it, payout: reelBag && it.icon ? awardItem(it) : 0}))
-      .sort((a, b) => rarestFirst(a.it, b.it));
-      // Prizes are in the bag now, so the paid spin is settled.
+      if (result) applyInventory(result);
+      reel.prizes = (wins || landed.map(it => ({it, payout: 0}))).sort((a, b) => rarestFirst(a.it, b.it));
       if (!reelPreview()) setOwed(null);
+      showCoupons();
       revealNext();
     });
   }
 
-  function spinLane(lane, index, t0) {
+  function spinLane(lane, index, t0, win) {
     return new Promise(resolve => {
       const N = 104, W = 96, strip = [];
       for (let i = 0; i < N; i++)strip.push(pickItem(rollRarity()));
-      const win = pickItem(reel.force || rollRarity());
       strip[W] = win;
       const near = reel.nearMiss ?? (win.rarity !== 'legendary' && Math.random() < .25);
       let off = (Math.random() * 2 - 1) * CARD_H * .32;
@@ -5632,9 +5771,10 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     setTimeout(() => {
       const nm = {
         bonus: 'token',
-        intake: 'intake on target',
-        sleep: 'sleep over ' + me.sleepT,
-        steps: me.stepsT.toLocaleString('en-AU') + ' steps'
+        weight: 'weight',
+        intake: 'intake',
+        sleep: 'sleep',
+        steps: 'steps'
       };
       toast(TICKET_SVG + `<span>+${earned.length} token${earned.length > 1 ? 's' : ''}! ${esc(earned.map(g => nm[g]).join(', '))}</span>`)
     }, 300 + (earned.length - 1) * 440 + (calm.matches ? 390 : 760))
@@ -5647,9 +5787,10 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     clearTimeout(toastT);
     toastT = setTimeout(() => t.classList.remove('show'), 3200)
   }
-  async function refreshMe() {
-    const {data, error} = await sb.rpc('whoami', {p_token: token});
-    if (error || data.error) return;
+  async function refreshMe(profile) {
+    const session = token;
+    const {data, error} = profile ? {data: profile} : await sb.rpc('whoami', {p_token: session});
+    if (session !== token || error || !data || data.error) return;
     me = {
       admin: !!data.is_admin,
       target: data.intake_target,
@@ -5674,10 +5815,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     return !!it && (it.free || ch.owned.has(id))
   };
   let reelBag = null;
-  let bagKey = 'maple-demo-inventory-v1';
-  function saveReelBag() {
-    localStorage.setItem(bagKey, JSON.stringify(reelBag))
-  }
+  // The inventory is owned by the server (migration 010). Nothing about it is saved in the browser.
   const mesoRates = {
     common: {payout: 10, price: 100},
     rare: {payout: 25, price: 250},
@@ -5685,48 +5823,9 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     legendary: {payout: 250, price: 1000}
   };
   const money = value => value.toLocaleString('en-US');
-  function readReelBag() {
-    const raw = localStorage.getItem(bagKey);
-    if (!raw) return null;
-    const saved = JSON.parse(raw);
-    if (!saved?.counts || !saved.worn) throw new Error('Incomplete inventory');
-    return saved;
-  }
-  function refreshBag() {
-    // Only initReelBag can open a saved inventory and install its category tabs.
-    if (!reelBag) return;
-    const saved = readReelBag();
-    if (saved) reelBag = saved;
-  }
 
-  function awardItem(it) {
-    refreshBag();
-    if (it.coupon) {
-      const k = COUPON_KEY[it.coupon];
-      reelBag[k] = (reelBag[k] || 0) + 1;
-      saveReelBag();
-      showCoupons();
-      return 0
-    }
-    const payout = reelBag.counts[it.id] > 0 ? mesoRates[it.rarity].payout : 0;
-    if (payout) reelBag.mesos += payout;
-    else reelBag.counts[it.id] = 1;
-    saveReelBag();
-    return payout;
-  }
-
-  function purchaseItem(it) {
-    refreshBag();
-    const price = mesoRates[it.rarity].price;
-    if (reelBag.counts[it.id] > 0 || reelBag.mesos < price) return false;
-    reelBag.mesos -= price;
-    reelBag.counts[it.id] = 1;
-    saveReelBag();
-    return true;
-  }
   const shop = $('unlockShop');
   function offerUnlock(it) {
-    refreshBag();
     if (reelBag.counts[it.id]) {
       renderReelBag();
       return
@@ -5745,11 +5844,30 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     shop.showModal();
   }
   $('cancelBuy').onclick = () => shop.close();
-  $('buyItem').onclick = () => {
-    if (!shop.open) return;
+  $('buyItem').onclick = async () => {
+    if (!shop.open || $('buyItem').disabled) return;
     const it = POOL.find(item => item.id === shop.dataset.item);
     if (!it) return;
-    const bought = purchaseItem(it);
+    $('buyItem').disabled = true;
+    let data;
+    try {
+      const res = await sb.rpc('buy_item', {p_token: token, p_item: it.id});
+      if (res.error) {
+        if (signedOutErr(res.error)) {
+          shop.close();
+          keepToken(null);
+          showSignedOut();
+          return
+        }
+        $('shopHint').textContent = 'Couldn’t reach the server. No mesos were spent. Try again.';
+        return
+      }
+      data = res.data
+    } finally {
+      $('buyItem').disabled = false
+    }
+    if (data?.items) applyInventory(data);
+    const bought = !!data?.ok;
     shop.close();
     renderReelBag();
     if (bought) {
@@ -5760,41 +5878,107 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       const [slot, label] = INV_TABS.find(([key]) => key === it.gear?.slot) || INV_TABS[0];
       $('rewardNote').textContent = 'Unlocked · Added to ' + label + ' · ' + money(reelBag.mesos) + ' mesos left';
       openReward(it, slot);
-    } else $('invInfo').textContent = 'Inventory updated. No mesos spent.';
+    } else $('invInfo').textContent = (data?.error || 'Inventory updated.') + ' No mesos spent.';
   };
-  function initReelBag() {
-    if (reelBag || !window.mapleStarter || !POOL.some(i => i.gear)) return;
-    try {
-      reelBag = readReelBag();
-    } catch {
-      admMsg('The saved inventory could not be read. Its contents have been preserved.');
-      return;
+  // ---- Character inventory (server-owned, migration 010) ----
+  // reelBag mirrors what the server says this player owns; every change goes through a server function.
+  let bagLoading = null, serverTiers = {}, serverGenders = {}, starterCat = null;
+  const styleGender = (kind, s) => serverGenders[kind + ':' + s?.id] || null;
+  function applyInventory(d) {
+    if (!d || !Array.isArray(d.items)) return;
+    reelBag = {
+      counts: Object.fromEntries(d.items.map(id => [id, 1])),
+      worn: d.worn && typeof d.worn === 'object' ? d.worn : {},
+      mesos: d.mesos || 0, coupons: d.coupons || 0, premium: d.premium || 0,
+      look: d.look || null, unlocks: d.unlocks || {},
+      gender: d.gender || null, skin: d.skin || 0, needsCreation: !!d.needs_creation, remakeRequested: !!d.remake_requested
+    };
+    if (typeof d.tokens === 'number' && !reel.spinning && !reel.paying) me.tokens = d.tokens;
+  }
+  // Rarities, odds and hair/face tiers come from the server so the reel shows what it really rolls.
+  function applyCatalog(c) {
+    if (!c || !c.items) return;
+    for (const i of POOL) if (c.items[i.id]) i.rarity = c.items[i.id];
+    for (const c2 of window.mapleCoupons || []) if (c.items[c2.id]) c2.rarity = c.items[c2.id];
+    if (Array.isArray(c.odds)) for (const [k, w] of c.odds) {
+      const o = ODDS.find(([r]) => r === k);
+      if (o) o[1] = Number(w)
     }
-    // New players start with every item locked. Existing inventories are kept as they are.
-    reelBag ??= {counts: {}, worn: {}};
-    if (!Number.isSafeInteger(reelBag.mesos) || reelBag.mesos < 0) reelBag.mesos = 0;
-    if (!Number.isSafeInteger(reelBag.coupons) || reelBag.coupons < 0) reelBag.coupons = 0;
-    if (!Number.isSafeInteger(reelBag.premium) || reelBag.premium < 0) reelBag.premium = 0;
-    normUnlocks();
-    $('mesoRow').hidden = false;
-    $('localCurrency').hidden = false;
-    $('localTools').hidden = false;
-    $('fallbackTools').hidden = true;
-    updateSalonAccess();
-    saveReelBag();
-    $('rNote').textContent = '1 token per roll · Duplicates earn mesos on this browser. Tap a lock in Char to spend them.';
-    INV_TABS.splice(0, INV_TABS.length, ['reel', 'All'], ['Top', 'Tops'], ['Bottom', 'Bottoms'], ['Overall', 'Overalls'], ['Cap', 'Hats'], ['Cape', 'Capes'], ['Shoes', 'Shoes'], ['Pet', 'Pets'], ['Weapon', 'Weapons'], ['Accessory', 'Accessories']);
-    ch.slot = 'reel';
+    serverTiers = c.tiers || {};
+    serverGenders = c.genders || {};
+    starterCat = c.starter || null;
+  }
+  function initReelBag() {
+    if (reelBag) return Promise.resolve(true);
+    if (!window.mapleStarter || !POOL.some(i => i.gear) || !token) return Promise.resolve(false);
+    if (bagLoading) return bagLoading;
+    const session = token;
+    bagLoading = (async () => {
+      try {
+        const [inv, cat] = await Promise.all([sb.rpc('get_inventory', {p_token: session}), sb.rpc('get_reel_catalog', {p_token: session})]);
+        if (session !== token) return false;
+        const err = inv.error || cat.error;
+        if (err) {
+          if (signedOutErr(err)) {
+            keepToken(null);
+            showSignedOut()
+          } else admMsg('Couldn’t load your character from the server. Reload to try again.');
+          return false
+        }
+        applyCatalog(cat.data);
+        applyInventory(inv.data);
+        if (!reelBag) return false;
+        $('mesoRow').hidden = false;
+        $('localCurrency').hidden = false;
+        $('localTools').hidden = false;
+        $('fallbackTools').hidden = true;
+        updateSalonAccess();
+        $('rNote').textContent = '1 token per roll · Duplicates earn mesos. Tap a lock in Char to spend them.';
+        INV_TABS.splice(0, INV_TABS.length, ['reel', 'All'], ['Top', 'Tops'], ['Bottom', 'Bottoms'], ['Overall', 'Overalls'], ['Cap', 'Hats'], ['Cape', 'Capes'], ['Shoes', 'Shoes'], ['Pet', 'Pets'], ['Weapon', 'Weap', 'Weapons'], ['Accessory', 'Acc', 'Accessories']);
+        ch.slot = 'reel';
+        if (me.admin) {
+          $('admMesos').value = reelBag.mesos;
+          $('admCoupons').value = reelBag.coupons;
+          $('admPremium').value = reelBag.premium;
+        }
+        showTokens();
+        showCoupons();
+        drawSalon();
+        setSpinUi();
+        if (ch.loaded) renderCharacter();
+        maybeCreate();
+        if (document.body.dataset.tab === 'social') loadSocial();
+        return true
+      } catch {
+        admMsg('Couldn’t load your character from the server. Reload to try again.');
+        return false
+      } finally {
+        bagLoading = null
+      }
+    })();
+    return bagLoading;
+  }
+  // Pick up changes made elsewhere (another device, or the admin) when the app comes back into view.
+  async function refreshInventory() {
+    if (!reelBag || !token || reel.spinning || reel.paying || salonSpinning || $('reward').open) return;
+    const session = token, previous = reelBag;
+    const {data, error} = await sb.rpc('get_inventory', {p_token: session});
+    if (session !== token || previous !== reelBag || error || !data?.items || reel.spinning || reel.paying || salonSpinning) return;
+    applyInventory(data);
+    showTokens();
     showCoupons();
     if (ch.loaded) renderCharacter();
+    maybeCreate();
   }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshInventory()
+  });
   // An overall can't be worn with a top or bottom. Keep the overall and take the others off.
   function fixWorn() {
     const w = reelBag && reelBag.worn;
     if (!w) return false;
     if (w.Overall && (w.Top || w.Bottom)) {
       w.Top = w.Bottom = null;
-      saveReelBag();
       return true
     }
     return false;
@@ -5858,13 +6042,53 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     return root.outerHTML;
   }
 
+  // Skin tones, named after MapleStory's. 0 Light is the sprite as drawn; the others recolour the
+  // body, arm and head layers with a colour matrix (the pack has no other skin sprites).
+  const SKINS = [
+    {name: 'Light', hex: '#ffd9bd'}, {name: 'Tan', hex: '#e9b48a', m: '.96 0 0 0 0  0 .83 0 0 0  0 0 .7 0 0'},
+    {name: 'Dark', hex: '#9c6a4a', m: '.66 0 0 0 0  0 .5 0 0 0  0 0 .4 0 0'},
+    {name: 'Pale', hex: '#fbe7dc', m: '.97 0 0 0 .04  0 .97 0 0 .05  0 0 .97 0 .07'},
+    {name: 'Blue Gray', hex: '#b9c3d6', m: '.7 0 0 0 0  0 .78 0 0 0  0 0 .95 0 .03'},
+    {name: 'Ghostly', hex: '#f1f3f7', m: '.32 .6 .12 0 .06  .32 .6 .12 0 .07  .32 .6 .12 0 .1'},
+    {name: 'Fair', hex: '#ffe2c9', m: '1 0 0 0 .02  0 .97 0 0 .02  0 0 .94 0 0'},
+  ];
+  function skinRoot(root, skin) {
+    const tone = SKINS[skin];
+    if (!root || !tone?.m) return;
+    const id = 'skinTone' + skin;
+    if (!root.querySelector('#' + id)) root.insertAdjacentHTML('afterbegin', `<defs><filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${tone.m}  0 0 0 1 0"/></filter></defs>`);
+    root.querySelectorAll('[data-body],[data-arm],[data-layer="Hd"]').forEach(e => e.setAttribute('filter', `url(#${id})`));
+  }
+  function withSkin(svg, skin) {
+    if (!skin || !SKINS[skin]?.m) return svg;
+    const t = document.createElement('template');
+    t.innerHTML = svg;
+    const root = t.content.firstElementChild;
+    if (!root) return svg;
+    skinRoot(root, skin);
+    return root.outerHTML;
+  }
+  // Female characters wear a plain white strapless bra when no top or overall is on. The pack has no
+  // underwear art, so it's drawn here to match the starter's shorts (same outline and shading colours).
+  const BRA = '<g data-bra="" shape-rendering="crispEdges">'
+    + '<path fill="#271c29" d="M40 50h3v1h-3zM45 50h3v1h-3zM39 51h1v1h-1zM43 51h2v1h-2zM48 51h1v1h-1zM38 52h1v2h-1zM48 52h1v2h-1zM38 54h11v1h-11z"/><path fill="#fff" d="M40 51h3v1h-3zM45 51h3v1h-3zM39 52h9v2h-9z"/><path fill="#c5b9d4" d="M47 51h1v3h-1zM43 52h1v1h-1zM39 53h2v1h-2z"/></g>';
+  function withBra(svg, gender, worn) {
+    if (gender !== 'f' || worn?.Top || worn?.Overall || !/data-waist/.test(svg)) return svg;
+    return svg.replace(/<g(?=[^>]*data-waist)/, BRA + '<g');
+  }
   function dressedStarter(opts = {}) {
+    const player = opts.player ?? reelBag;
+    const svg = withBra(dressedStarterBase(opts), opts.gender ?? player?.gender, player?.worn);
+    return withSkin(svg, opts.skin ?? player?.skin ?? 0)
+  }
+  function dressedStarterBase(opts = {}) {
     let svg = window.mapleStarter;
-    if (!reelBag) return svg;
-    fixWorn();
-    svg = applyLook(svg, reelBag.look);
+    const player = opts.player ?? reelBag;
+    if (!player) return svg;
+    if (!opts.player) fixWorn();
+    svg = applyLook(svg, player.look);
     // opts.bareHead (salon): leave off hats and face/eye accessories so the hair and face are fully visible.
-    const gear = POOL.filter(i => i.gear && reelBag.worn[i.gear.slot] === i.id && !(opts.bareHead && (i.gear.slot === 'Cap' || i.gear.slot === 'Accessory')));
+    const gear = POOL.filter(i => i.gear && player.worn[i.gear.slot] === i.id && !(opts.bareHead && (i.gear.slot === 'Cap' || i.gear.slot === 'Accessory')));
     if (!gear.length) return svg;
     // Each cap masks specific sprite slots. Start from the complete base on every redraw.
     const hiddenLayers = new Set(gear.flatMap(it => it.gear.hideSlots || []));
@@ -5923,7 +6147,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     const waist = root.querySelector('[data-waist]');
     const shoes = root.querySelectorAll('[data-gear="Shoes"]');
     if (clothing.some(i => i.gear.slot !== 'Top')) waist.setAttribute('visibility', 'hidden');
-    const layers = clothing.flatMap(i => i.gear.layers);
+    const layers = clothing.flatMap(i => i.gear.layers.map(layer => ({...layer, slot: i.gear.slot})));
     const rank = l => ({
       mailChestBelowPants: 0,
       pantsBelowShoes: 1,
@@ -5933,12 +6157,18 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       mailArm: 5
     }[l.z] ?? 3);
     const coversShoes = layers.some(l => /OverShoes|^mailChestOverHighest/.test(l.z));
+    // The bare upper arm is wider than several overall sleeves. Keep the
+    // forearm and hand in front, but let the chest show through the seam.
+    const sleeve = layers.find(l => l.slot === 'Overall' && l.z === 'mailArm');
+    if (sleeve && sleeve.h >= 9) arm.style.clipPath = 'inset(38% 0 0 0) fill-box';
     const under = root.querySelector('[data-cape-front]') || arm;
     if (coversShoes) under.before(...shoes);
     for (const part of layers.sort((a, b) => rank(a) - rank(b))) {
       const img = document.createElementNS(root.namespaceURI, 'image');
       for (const [k, v] of Object.entries({x: part.x, y: part.y, width: part.w, height: part.h, href: part.src}))img.setAttribute(k, v);
       img.style.imageRendering = 'pixelated';
+      img.dataset.clothing = part.slot;
+      img.dataset.layerZ = part.z;
       if (part.z === 'mailArm') {
         img.setAttribute('data-sleeve', '');
         arm.after(img);
@@ -5953,11 +6183,11 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   }
   const lookThumbs = new Map();
   // A head-and-shoulders picture of the starter wearing look L (no hats or glasses).
-  function lookThumb(L) {
-    const key = JSON.stringify(L);
+  function lookThumb(L, skin = reelBag?.skin || 0, gender = reelBag?.gender) {
+    const key = JSON.stringify(L) + skin + gender;
     if (lookThumbs.has(key)) return lookThumbs.get(key);
     const t = document.createElement('template');
-    t.innerHTML = applyLook(window.mapleStarter, L);
+    t.innerHTML = withBra(applyLook(window.mapleStarter, L), gender, null);   // thumbnails never show clothes
     const root = t.content.firstElementChild;
     if (!root) return '';
     const hd = root.querySelector('[data-layer="Hd"]');
@@ -5968,6 +6198,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     root.removeAttribute('height');
     root.removeAttribute('style');
     root.querySelectorAll('[data-blink]').forEach(e => e.removeAttribute('data-blink'));
+    skinRoot(root, skin);
     const out = root.outerHTML;
     lookThumbs.set(key, out);
     return out;
@@ -5980,14 +6211,16 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     const hair = S.hair.find(h => h.id === L.hairStyle), face = S.face.find(f => f.id === L.faceStyle);
     const fit = (st, c) => st && st.cols[c] ? c : +Object.keys(st?.cols || {0: 1})[0];
     let tiles = [];
-    if (k === 'face') tiles = S.face.filter(f => all || isUnlocked('face', f.id)).map(f => ({
+    // The admin sees every style for their character's gender; players see what they own.
+    const mine = (kind, st) => !reelBag.gender || styleGender(kind, st) === reelBag.gender;
+    if (k === 'face') tiles = S.face.filter(f => (all && mine('face', f)) || isUnlocked('face', f.id)).map(f => ({
       v: f.id,
       name: f.name,
       look: {...L, faceStyle: f.id, eyeColour: fit(f, L.eyeColour)},
       on: f.id === L.faceStyle,
-      prem: isRetail(f)
+      prem: faceTier(f) === 'premium'
     }));
-    if (k === 'hair') tiles = S.hair.filter(h => all || isUnlocked('hair', h.id)).map(h => ({
+    if (k === 'hair') tiles = S.hair.filter(h => (all && mine('hair', h)) || isUnlocked('hair', h.id)).map(h => ({
       v: h.id,
       name: h.name,
       look: {...L, hairStyle: h.id, hairColour: fit(h, L.hairColour)},
@@ -6015,8 +6248,9 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       return `<button type="button" class="opt look${o.prem ? ' prem' : ''}"${o.prem ? ' style="--rc:#f43787"' : ''} data-pick="${k}" data-v="${o.v}" aria-pressed="${o.on}"${o.off ? ' disabled' : ''} title="${label}" aria-label="${label}">${lookThumb(o.look)}<span class="lkName">${esc(o.name)}</span></button>`;
     }).join('');
     const total = {
-      face: S.face.length,
-      hair: S.hair.length,
+      // Only styles for this character's gender can ever be won, so only those count.
+      face: S.face.filter(f => !reelBag.gender || styleGender('face', f) === reelBag.gender).length,
+      hair: S.hair.filter(h => !reelBag.gender || styleGender('hair', h) === reelBag.gender).length,
       eyeColour: EYE_COLOURS.length,
       hairColour: HAIR_COLOURS.length
     }[k];
@@ -6024,7 +6258,6 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   }
   // Wear an owned cosmetic (from the Salon inventory or the dropdowns).
   function wearLook(k, v) {
-    refreshBag();
     if (!reelBag) return;
     if (!me.admin && !isUnlocked(k, v)) return;
     const S = window.mapleSalon, next = {...curLook(), [UNLOCK_OF[k]]: v};
@@ -6035,21 +6268,163 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     };
     fix(S.hair.find(h => h.id === next.hairStyle), 'hairColour');
     fix(S.face.find(f => f.id === next.faceStyle), 'eyeColour');
+    const before = reelBag.look;
     reelBag.look = next;
-    saveReelBag();
     if (ch.loaded) drawStage();
+    salonSave = sb.rpc('set_salon_look', {p_token: token, p_look: next}).then(({data, error}) => {
+      if (!error && data?.ok) return;
+      if (error && signedOutErr(error)) {
+        keepToken(null);
+        showSignedOut();
+        return
+      }
+      if (data?.items) applyInventory(data);
+      else if (reelBag) reelBag.look = before;
+      if (ch.loaded) renderCharacter();
+      $('invInfo').textContent = data?.error || 'Couldn’t save your look. Check your connection.'
+    });
   }
+
+  // ---- Character creation (first sign-in, admin resets, approved remakes) ----
+  const cc = {g: 'm', skin: 0, hair: null, hc: 0, face: null, eye: 0};
+  function maybeCreate() {
+    if (!reelBag?.needsCreation || !starterCat || !window.mapleSalon || $('ccWin').open) return;
+    const S = starterCat;
+    cc.g = reelBag.gender || 'm';
+    cc.skin = reelBag.skin || 0;
+    cc.hair = S.hair[cc.g][0];
+    cc.face = S.face[cc.g][0];
+    cc.hc = S.hairColours[0];
+    cc.eye = S.eyeColours[0];
+    $('ccTitle').textContent = reelBag.gender ? 'Remake your character' : 'Create your character';
+    $('ccMsg').textContent = '';
+    renderCreation();
+    if (!$('reel').hidden) closeReel();
+    $('ccWin').showModal();
+  }
+  function ccLook() {
+    return {hairStyle: cc.hair, hairColour: cc.hc, faceStyle: cc.face, eyeColour: cc.eye}
+  }
+  function fitColour(kind, id, want, pool) {
+    const st = window.mapleSalon[kind].find(x => x.id === id);
+    const ok = pool.filter(c => st && st.cols[c]);
+    return ok.includes(want) ? want : ok[0] ?? want;
+  }
+  function renderCreation() {
+    const S = starterCat, M = window.mapleSalon, on = (a, b) => String(a === b);
+    cc.hc = fitColour('hair', cc.hair, cc.hc, S.hairColours);
+    cc.eye = fitColour('face', cc.face, cc.eye, S.eyeColours);
+    const hairName = M.hair.find(h => h.id === cc.hair)?.name || 'Hair', faceName = M.face.find(f => f.id === cc.face)?.name || 'Face';
+    // Live preview: draw the starter with the picks, then put the real inventory back. New characters have no clothes.
+    const keep = {look: reelBag.look, worn: reelBag.worn};
+    reelBag.look = ccLook();
+    reelBag.worn = reelBag.gender ? keep.worn : {};
+    try {
+      $('ccPreview').innerHTML = dressedStarter({skin: cc.skin, gender: cc.g})
+    } finally {
+      reelBag.look = keep.look;
+      reelBag.worn = keep.worn
+    }
+    $('ccSum').textContent = (cc.g === 'f' ? 'Female' : 'Male') + ' · ' + SKINS[cc.skin].name;
+    $('ccGender').querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', on(b.dataset.g, cc.g)));
+    const sw = (attr, v, cur, label, hex) => `<button type="button" class="opt" data-${attr}="${v}" aria-pressed="${on(v, cur)}" aria-label="${esc(label)}" title="${esc(label)}"><span class="sw8" style="background:${hex}"></span></button>`;
+    const look = (attr, id, cur, label, L) => `<button type="button" class="opt look" data-${attr}="${id}" aria-pressed="${on(id, cur)}" aria-label="${esc(label)}" title="${esc(label)}">${lookThumb(L, cc.skin, cc.g)}</button>`;
+    $('ccSkin').innerHTML = SKINS.map((t, i) => sw('skin', i, cc.skin, t.name + ' skin', t.hex)).join('');
+    $('ccSkinName').textContent = '· ' + SKINS[cc.skin].name;
+    $('ccHair').innerHTML = S.hair[cc.g].map(id => look('hair', id, cc.hair, M.hair.find(h => h.id === id)?.name || 'Hair',
+      {...ccLook(), hairStyle: id, hairColour: fitColour('hair', id, cc.hc, S.hairColours)})).join('');
+    // Colours work like the Char tab's salon: the picked hair (or face) shown in each colour.
+    const hairSt = M.hair.find(h => h.id === cc.hair), faceSt = M.face.find(f => f.id === cc.face);
+    const colourTile = (attr, c, cur, label, L, made) => made
+      ? look(attr, c, cur, label, L)
+      : `<button type="button" class="opt look" disabled aria-label="${esc(label)} · Not made for this style" title="${esc(label)} · Not made for this style">${lookThumb(L, cc.skin, cc.g)}</button>`;
+    $('ccHairCol').innerHTML = S.hairColours.map(c => colourTile('hc', c, cc.hc, HAIR_COLOURS[c] + ' hair',
+      {...ccLook(), hairColour: c}, !!hairSt?.cols[c])).join('');
+    $('ccHairName').textContent = '· ' + hairName + ' · ' + HAIR_COLOURS[cc.hc];
+    $('ccFace').innerHTML = S.face[cc.g].map(id => look('face', id, cc.face, M.face.find(f => f.id === id)?.name || 'Face',
+      {...ccLook(), faceStyle: id, eyeColour: fitColour('face', id, cc.eye, S.eyeColours)})).join('');
+    $('ccEye').innerHTML = S.eyeColours.map(c => colourTile('eye', c, cc.eye, EYE_COLOURS[c] + ' eyes',
+      {...ccLook(), eyeColour: c}, !!faceSt?.cols[c])).join('');
+    $('ccEye').hidden = S.eyeColours.length < 2;
+    $('ccFaceName').textContent = '· ' + faceName + (S.eyeColours.length < 2 ? '' : ' · ' + EYE_COLOURS[cc.eye] + ' eyes');
+  }
+  $('ccWin').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || !starterCat) return;
+    const d = b.dataset, S = starterCat;
+    if (d.g && d.g !== cc.g) {
+      cc.g = d.g;
+      cc.hair = S.hair[cc.g][0];
+      cc.face = S.face[cc.g][0];
+    } else if (d.skin) cc.skin = +d.skin;
+    else if (d.hair) cc.hair = +d.hair;
+    else if (d.hc) cc.hc = +d.hc;
+    else if (d.face) cc.face = +d.face;
+    else if (d.eye) cc.eye = +d.eye;
+    else return;
+    renderCreation();
+  });
+  $('ccWin').addEventListener('cancel', e => e.preventDefault());   // can't be skipped
+  $('ccOut').addEventListener('click', () => {
+    $('ccWin').close();
+    $('signOut').click()
+  });
+  $('ccDone').addEventListener('click', async () => {
+    if ($('ccDone').disabled) return;
+    $('ccDone').disabled = true;
+    $('ccMsg').textContent = '';
+    try {
+      const {data, error} = await sb.rpc('create_character', {p_token: token, p_gender: cc.g, p_skin: cc.skin, p_hair: cc.hair,
+        p_hair_colour: cc.hc, p_face: cc.face, p_eye: cc.eye});
+      if (error && signedOutErr(error)) {
+        $('ccWin').close();
+        keepToken(null);
+        showSignedOut();
+        return
+      }
+      if (error || !data?.ok) {
+        $('ccMsg').textContent = data?.error || 'Couldn’t reach the server. Try again.';
+        if (data?.items) applyInventory(data);
+        return
+      }
+      applyInventory(data);
+      $('ccWin').close();
+      lookThumbs.clear();
+      showCoupons();
+      setSpinUi();
+      if (ch.loaded) renderCharacter();
+      toast('<span>Welcome to the world, ' + esc(myName.split(/\s+/)[0] || 'adventurer') + '!</span>');
+    } finally {
+      $('ccDone').disabled = false
+    }
+  });
+  $('remakeBtn').addEventListener('click', async () => {
+    if (!reelBag || reelBag.remakeRequested) return;
+    if (!confirm('Ask the admin to let you remake your character? You keep everything you own; you’ll pick a new starter look once they approve.')) return;
+    const {data, error} = await sb.rpc('request_remake', {p_token: token});
+    if (error && signedOutErr(error)) {
+      keepToken(null);
+      showSignedOut();
+      return
+    }
+    if (data?.items) applyInventory(data);
+    if (ch.loaded) renderReelBag();
+    $('invInfo').textContent = error ? 'Couldn’t send the request. Check your connection.' : 'Remake requested. You’ll see the character screen once the admin approves.';
+  });
 
   function renderReelBag() {
     $('mesoBalance').textContent = money(reelBag.mesos);
     const owned = it => reelBag.counts[it.id] > 0;
-    const items = gearPool().filter(owned);
+    const gear = gearPool();
     $('ciName').textContent = myName;
-    $('collectTxt').textContent = items.length + ' / ' + gearPool().length;
+    $('remakeBtn').hidden = !reelBag.gender;
+    $('remakeBtn').disabled = reelBag.remakeRequested;
+    $('remakeBtn').textContent = reelBag.remakeRequested ? 'Requested' : 'Remake';
+    if ($('collectTxt')) $('collectTxt').textContent = gear.filter(owned).length + ' / ' + gear.length;
 
     $('opts').classList.remove('look');
     if (invMode === 'salon' && salonInvOn()) return renderSalonInv();
-    const visible = gearPool().filter(it => ch.slot === 'reel' || (it.gear?.slot || 'other') === ch.slot)
+    const visible = gear.filter(it => ch.slot === 'reel' || (it.gear?.slot || 'other') === ch.slot)
     .sort((a, b) => Number(owned(b)) - Number(owned(a)) || rarestFirst(a, b) || a.name.localeCompare(b.name));
     $('opts').innerHTML = visible.map(it => {
       const on = it.gear && reelBag.worn[it.gear.slot] === it.id;
@@ -6063,15 +6438,16 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   }
 
   let idleTimer;
-  function startMapleIdle(svg) {
+  function startMapleIdle(svg, socialPlayer) {
     const idle = window.mapleIdle;
     if (!svg || !idle) return;
     const body = svg.querySelector('image[data-body]');
     if (!body) return;
     const eye = svg.querySelector('[data-layer="Fc"]');
     const pet = svg.querySelector('[data-gear="Pet"]');
-    const worn = new Map(POOL.filter(i => i.gear && reelBag.worn[i.gear.slot] === i.id).map(i => [i.gear.slot, i.gear]));
-    const frames = pet && (worn.get('Pet')?.frames || idle.pets[reelBag.worn.Pet]);
+    const outfit = (socialPlayer ?? reelBag).worn;
+    const worn = new Map(POOL.filter(i => i.gear && outfit[i.gear.slot] === i.id).map(i => [i.gear.slot, i.gear]));
+    const frames = pet && (worn.get('Pet')?.frames || idle.pets[outfit.Pet]);
     const headParts = svg.querySelectorAll('[data-layer]');
     const arm = svg.querySelector('[data-arm]');
     const sleeve = svg.querySelector('[data-sleeve]');
@@ -6090,10 +6466,11 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       el.setAttribute('y', y);
     }
     let pose = false, blink = false, idx = 0;
-    let nextPose = 500, nextBlink = 2450, nextPet = frames ? 0 : Infinity;
+    let nextPose = socialPlayer ? 200 + Math.random() * 500 : 500;
+    let nextBlink = socialPlayer ? 700 + Math.random() * 3200 : 2450, nextPet = frames ? 0 : Infinity;
     const start = performance.now();
     function tick() {
-      if (!svg.isConnected || (!svg.closest('#salonStage') && document.body.dataset.tab !== 'character')) return;
+      if (!svg.isConnected || (!svg.closest('#salonStage') && document.body.dataset.tab !== (socialPlayer ? 'social' : 'character'))) return;
       const now = performance.now() - start;
       if (now >= nextPose) {
         pose = !pose;
@@ -6128,7 +6505,8 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
         nextPet = now + f.ms;
         idx = (idx + 1) % frames.length;
       }
-      idleTimer = setTimeout(tick, Math.max(1, Math.ceil(Math.min(nextPose, nextPet, nextBlink) - now)));
+      const timer = setTimeout(tick, Math.max(1, Math.ceil(Math.min(nextPose, nextPet, nextBlink) - now)));
+      if (!socialPlayer) idleTimer = timer;
     }
     tick();
   }
@@ -6138,7 +6516,6 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   const COUPON_KEY = {std: 'coupons', prem: 'premium'}, COUPON_NAME = {std: 'standard beauty coupon', prem: 'premium beauty coupon'};
   function coupons(kind) {
     if (me.admin) return Infinity;
-    refreshBag();
     return reelBag ? reelBag[COUPON_KEY[kind]] || 0 : 0
   }
 
@@ -6176,14 +6553,15 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     }
   });
   const isRetail = h => h && h.set === 'retail';
-  const hairTier = h => !isRetail(h) ? 'standard' : (salonTiers()[h.id] === 'standard' ? 'standard' : 'premium');
+  // Which coupon a style needs comes from the server catalogue (collab styles are premium unless reviewed).
+  const hairTier = h => serverTiers['hair:' + h?.id] || (isRetail(h) ? 'premium' : 'standard');
+  const faceTier = f => serverTiers['face:' + f?.id] || (isRetail(f) ? 'premium' : 'standard');
   const singleColour = h => h && Object.keys(h.cols).length === 1;
   function curLook() {
-    refreshBag();
     return {...STARTER_LOOK, ...(reelBag && reelBag.look || {})}
   }
-  // Salon cosmetics start locked. The starter look (and whatever is worn now) is unlocked; every salon
-  // spin unlocks what it lands on. Kept in the local bag as unlocks = {hair,face,hairColour,eyeColour}.
+  // Salon cosmetics start locked. What's owned comes from the server (character creation and salon spins);
+  // whatever is worn now always counts as owned.
   const UNLOCK_OF = {hair: 'hairStyle', face: 'faceStyle', hairColour: 'hairColour', eyeColour: 'eyeColour'};
   function normUnlocks() {
     if (!reelBag) return;
@@ -6191,7 +6569,6 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     const L = {...STARTER_LOOK, ...(reelBag.look || {})};
     for (const[k, f]of Object.entries(UNLOCK_OF)) {
       const set = new Set((Array.isArray(u[k]) ? u[k] : []).filter(Number.isSafeInteger));
-      set.add(STARTER_LOOK[f]);
       if (Number.isSafeInteger(L[f])) set.add(L[f]);
       u[k] = [...set];
     }
@@ -6213,8 +6590,8 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     if (!reelBag) return [];
     normUnlocks();
     const pickCol = (cols, want) => cols[want] ? want : +Object.keys(cols)[0];
-    if (tab === 'hair') return S.hair.filter(h => !isUnlocked('hair', h.id) && (kind === 'prem') === (hairTier(h) === 'premium')).map(h => ({hairStyle: h.id, hairColour: pickCol(h.cols, L.hairColour ?? 0)}));
-    if (tab === 'face') return S.face.filter(f => !isUnlocked('face', f.id) && (kind === 'prem') === isRetail(f)).map(f => ({faceStyle: f.id, eyeColour: pickCol(f.cols, L.eyeColour ?? 0)}));
+    if (tab === 'hair') return S.hair.filter(h => !isUnlocked('hair', h.id) && styleGender('hair', h) === reelBag.gender && (kind === 'prem') === (hairTier(h) === 'premium')).map(h => ({hairStyle: h.id, hairColour: pickCol(h.cols, L.hairColour ?? 0)}));
+    if (tab === 'face') return S.face.filter(f => !isUnlocked('face', f.id) && styleGender('face', f) === reelBag.gender && (kind === 'prem') === (faceTier(f) === 'premium')).map(f => ({faceStyle: f.id, eyeColour: pickCol(f.cols, L.eyeColour ?? 0)}));
     if (tab === 'hairColor') {
       const st = S.hair.find(h => h.id === L.hairStyle);
       return st ? Object.keys(st.cols).map(Number).filter(c => !isUnlocked('hairColour', c)).map(c => ({hairColour: c})) : []
@@ -6279,46 +6656,70 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     showLook();
     setSpinUi();
   });
-  $('salonSpinRow').addEventListener('click', e => {
+  let salonPending = null;   // {id, cat, kind}: a retry after a lost reply reuses the id, so no second coupon
+  $('salonSpinRow').addEventListener('click', async e => {
     const btn = e.target.closest('.salonSpinBtn');
     if (!btn || btn.disabled) return;
     const kind = btn.dataset.kind;
-    if (salonSpinning || !salonTab) return;
-    const L = curLook(), key = JSON.stringify(L);
-    refreshBag();
-    if (!reelBag) return;
-    let options = salonChoices(salonTab, kind).filter(o => JSON.stringify({...L, ...o}) !== key); // always land on something new
-    if (!options.length) return;
-    const pick = () => options[Math.floor(Math.random() * options.length)];
-    const final = pick(), start = {...L};
-    if (!coupons(kind)) return;
-    if (!me.admin) {
-      reelBag[COUPON_KEY[kind]] = (reelBag[COUPON_KEY[kind]] || 0) - 1;
-      saveReelBag()
-    }
+    if (salonSpinning || !salonTab || !reelBag || !coupons(kind)) return;
+    const cat = salonTab, L = curLook(), key = JSON.stringify(L);
+    const options = salonChoices(cat, kind).filter(o => JSON.stringify({...L, ...o}) !== key);
     salonSpinning = true;
     setSpinUi();
     $('salonTabs').classList.add('busy');
-    // Flick through random options for 4 seconds: very fast at first, then slowing right down
-    // before landing. Swap k happens when an ease-out curve reaches k/N, so early swaps are
-    // milliseconds apart and the last few are most of a second apart.
+    $('salonResult').textContent = 'Using a coupon…';
+    if (!salonPending || salonPending.cat !== cat || salonPending.kind !== kind) salonPending = {id: newRequestId(), cat, kind};
+    let data = null;
+    try {
+      const timeout = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000));
+      const res = await Promise.race([sb.rpc('salon_spin', {p_token: token, p_category: cat, p_kind: kind, p_request: salonPending.id}), timeout]);
+      if (res.error) throw res.error;
+      data = res.data
+    } catch (err) {
+      salonSpinning = false;
+      $('salonTabs').classList.remove('busy');
+      if (signedOutErr(err)) {
+        keepToken(null);
+        closeReel();
+        showSignedOut();
+        return
+      }
+      setSpinUi();
+      $('salonResult').textContent = 'Couldn’t reach the server. Tap Spin to try again; no extra coupon will be used.';
+      return
+    }
+    salonPending = null;
+    if (!data?.result) {
+      salonSpinning = false;
+      $('salonTabs').classList.remove('busy');
+      if (data?.items) applyInventory(data);
+      showCoupons();
+      setSpinUi();
+      $('salonResult').textContent = data?.error || 'Nothing changed.';
+      return
+    }
+    reelBag.coupons = data.coupons;
+    reelBag.premium = data.premium;
+    showCoupons();
+    const final = data.result, start = {...L};
+    const pool = options.length ? options : [final];
+    const pick = () => pool[Math.floor(Math.random() * pool.length)];
+    // Flick through options for 4 seconds: very fast at first, then slowing right down before
+    // landing on the server's result. Swap k happens when an ease-out curve reaches k/N.
     const T = 4000, N = 60, t0 = performance.now(), at = k => T * (1 - Math.pow(1 - k / N, 0.4));
     let i = 0;
     const step = () => {
       i++;
       const last = i >= N, o = last ? final : pick();
-      refreshBag();
       reelBag.look = {...start, ...o};
-      saveReelBag();
       drawSalon();
       if (!last) {
         sfx('tick', i % 3);
         $('salonResult').textContent = 'Spinning…';
         setTimeout(step, Math.max(16, at(i + 1) - (performance.now() - t0)));
       } else {
-        unlockLook(reelBag.look);
-        saveReelBag();
-        sfx('win', salonTab === 'hair' || salonTab === 'face' ? 'rare' : 'common');
+        applyInventory(data);
+        sfx('win', cat === 'hair' || cat === 'face' ? 'rare' : 'common');
         if (ch.loaded && invMode === 'salon') renderReelBag();
         const t = salonLabel(reelBag.look);
         const st = $('salonStage').getBoundingClientRect();
@@ -6326,9 +6727,9 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
         salonSpinning = false;
         $('salonTabs').classList.remove('busy');
         setSpinUi();
-        $('salonResult').textContent = (salonTab === 'hair' || salonTab === 'hairColor' ? 'New hair: ' + t.hair : 'New face: ' + t.face) + (kind === 'prem' ? ' ✦ Premium' : '');
+        $('salonResult').textContent = (cat === 'hair' || cat === 'hairColor' ? 'New hair: ' + t.hair : 'New face: ' + t.face) + (kind === 'prem' ? ' ✦ Premium' : '');
         if (ch.loaded) drawStage();
-        showStyleWin(salonTab, kind, reelBag.look);
+        showStyleWin(cat, kind, reelBag.look);
       }
     };
     setTimeout(step, at(1));
@@ -6340,7 +6741,6 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       if (salonTab) showLook()
     }
     const stage = $('salonPlayer');
-    if (reelBag) refreshBag();
     stage.innerHTML = window.mapleStarter ? dressedStarter({bareHead: true}) : SP.render({...(ch.look || SP.DEFAULT_LOOK), hat: null, extra: null}, {size: 170, bounce: true});
     if (reelBag && window.mapleStarter) startMapleIdle(stage.querySelector('svg'));
   }
@@ -6395,7 +6795,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       return
     }
     if (!INV_TABS.some(t => t[0] === ch.slot)) ch.slot = INV_TABS[0][0];
-    $('slotTabs').innerHTML = INV_TABS.map(([k, l]) => `<button type="button" role="tab" data-slot="${k}" aria-selected="${ch.slot === k}">${esc(l)}</button>`).join('')
+    $('slotTabs').innerHTML = INV_TABS.map(([k, l, full]) => `<button type="button" role="tab" data-slot="${k}" aria-selected="${ch.slot === k}"${full ? ` aria-label="${esc(full)}" title="${esc(full)}"` : ''}>${esc(l)}</button>`).join('')
   }
 
   function renderOpts() {
@@ -6410,7 +6810,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       $('opts').classList.remove('look')
     }
     const total = SP.ITEMS.length, have = SP.ITEMS.filter(i => hasItem(i.id)).length;
-    $('collectTxt').textContent = have + ' / ' + total;
+    $('collectTxt') && ($('collectTxt').textContent = have + ' / ' + total);
     $('ciName').textContent = myName || '–';
     invInfo();
   }
@@ -6453,13 +6853,34 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     const ready = act.some(u => 'tokens' in u);
     $('playerList').innerHTML = (ready ? '' : '<p>Needs the database update before tokens and PINs can be changed.</p>') + act.map(u => `<div class="reqRow plRow" data-id="${esc(u.id)}" data-name="${esc(u.name)}"><b>${esc(u.name)}</b>
     <span class="tk">Tokens</span><input type="number" inputmode="numeric" min="0" max="9999" step="1" value="${ready ? Number(u.tokens) || 0 : ''}" aria-label="${esc(u.name)}’s tokens" form="goalEditorNoForm"${ready ? '' : ' disabled'}>
-    <button type="button" class="pillBtn" data-p="tokens"${ready ? '' : ' disabled'}>Set</button><button type="button" class="pillBtn no" data-p="pin"${ready ? '' : ' disabled'}>Reset PIN</button></div>`).join('');
+    <button type="button" class="pillBtn" data-p="tokens"${ready ? '' : ' disabled'}>Set</button><div class="plResets"><button type="button" class="pillBtn no" data-p="pin"${ready ? '' : ' disabled'}>Reset PIN</button><button type="button" class="pillBtn no" data-p="inv">Reset items</button>${u.remake_requested ? `<span class="plTag">${esc(u.name)} asked to remake their character</span><button type="button" class="pillBtn" data-p="remake-yes">Approve remake</button><button type="button" class="pillBtn no" data-p="remake-no">Decline</button>` : ''}</div></div>`).join('');
   }
   $('playerList').addEventListener('click', async e => {
     const b = e.target.closest('[data-p]');
     if (!b) return;
     const row = b.closest('.plRow'), id = row.dataset.id, nm = row.dataset.name;
     if (!me.admin) return;
+    if (b.dataset.p === 'remake-yes' || b.dataset.p === 'remake-no') {
+      const yes = b.dataset.p === 'remake-yes';
+      b.disabled = true;
+      const {data, error} = await sb.rpc('admin_remake', {p_token: token, p_profile: id, p_approve: yes});
+      if (error || data?.error) {
+        b.disabled = false;
+        return admMsg('Couldn’t update: ' + (data?.error || error.message))
+      }
+      admMsg(yes ? nm + ' will see the character screen next time they open the app.' : nm + '’s remake request was declined.');
+      loadRequests();
+      return;
+    }
+    if (b.dataset.p === 'inv') {
+      $('invHeading').textContent = 'Reset ' + nm + '’s items and salon progress?';
+      $('invDialog').dataset.player = id;
+      $('invDialog').dataset.name = nm;
+      $('invError').textContent = '';
+      $('invDialog').showModal();
+      $('invPin').focus();
+      return;
+    }
     if (b.dataset.p === 'pin') {
       $('pinHeading').textContent = 'Reset PIN for ' + nm;
       $('pinDialog').dataset.player = id;
@@ -6480,6 +6901,36 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       admMsg('Could not save tokens. Refresh and retry.')
     } finally {
       b.disabled = false
+    }
+  });
+  $('cancelInv').onclick = () => $('invDialog').close();
+  $('invDialog').onclose = () => $('invForm').reset();
+  $('invForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!me.admin || $('saveInv').disabled) return;
+    if (!/^\d{4}$/.test($('invPin').value)) {
+      $('invError').textContent = 'Enter your 4-digit admin PIN.';
+      return
+    }
+    $('saveInv').disabled = true;
+    try {
+      const {data, error} = await sb.rpc('admin_reset_inventory', {p_token: token, p_profile: $('invDialog').dataset.player, p_pin: $('invPin').value});
+      if (error && signedOutErr(error)) {
+        $('invDialog').close();
+        keepToken(null);
+        showSignedOut();
+        return
+      }
+      if (error || data?.error) {
+        $('invError').textContent = data?.error || 'Couldn’t reset. Check your connection and try again.';
+        $('invPin').select();
+        return
+      }
+      const nm = $('invDialog').dataset.name;
+      $('invDialog').close();
+      admMsg(nm + '’s items and salon progress have been cleared; they’ll create their character again. Mesos and coupons are kept.')
+    } finally {
+      $('saveInv').disabled = false
     }
   });
   $('cancelPin').onclick = () => $('pinDialog').close();
@@ -6532,10 +6983,9 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       button.disabled = false
     }
   };
-  // ---- Admin: mesos and item locks on this device ----
+  // ---- Admin: your own mesos, coupons and item locks (server) ----
   let admEditLocks = false;
   function admBag() {
-    refreshBag();
     if (!reelBag) {
       admMsg('The MapleStory items aren’t loaded. Run the app with start.bat.');
       return false
@@ -6550,26 +7000,41 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       renderReelBag()
     }
   }
-  // All three balances belong to the local bag. Account tokens use the player RPC.
+  // Set the admin's own mesos and coupons on the server (admin_set_wallet).
+  async function admCall(fn, args) {
+    const {data, error} = await sb.rpc(fn, {p_token: token, ...args});
+    if (error && signedOutErr(error)) {
+      keepToken(null);
+      showSignedOut();
+      return null
+    }
+    if (error || data?.error) {
+      admMsg('Couldn’t save: ' + (data?.error || error.message));
+      return null
+    }
+    if (data?.items) applyInventory(data);
+    return data
+  }
   function bindBalance(button, input, field, label) {
-    $(button).addEventListener('click', () => {
+    $(button).addEventListener('click', async () => {
       if (!admBag()) return;
       const value = $(input).valueAsNumber;
       if (!Number.isSafeInteger(value) || value < 0) {
         admMsg(label + ' must be a non-negative whole number.');
         return;
       }
-      reelBag[field] = value;
-      saveReelBag();
+      const args = {p_profile: null, p_mesos: null, p_coupons: null, p_premium: null};
+      args[{mesos: 'p_mesos', coupons: 'p_coupons', premium: 'p_premium'}[field]] = value;
+      if (!(await admCall('admin_set_wallet', args))) return;
       if (field === 'mesos') admRefreshChar();
-      else showCoupons();
-      admMsg(label + ' set to ' + money(value) + ' in this browser.');
+      showCoupons();
+      admMsg(label + ' set to ' + money(value) + ' on your account.');
     });
   }
   bindBalance('admCouponSet', 'admCoupons', 'coupons', 'Standard coupons');
   bindBalance('admPremiumSet', 'admPremium', 'premium', 'Premium coupons');
   bindBalance('admMesoSet', 'admMesos', 'mesos', 'Mesos');
-  $('admin').querySelector('[data-adm=items]').addEventListener('click', e => {
+  $('admin').querySelector('[data-adm=items]').addEventListener('click', async e => {
     const b = e.target.closest('[data-i]');
     if (!b || !admBag()) return;
     if (b.dataset.i === 'edit') {
@@ -6580,29 +7045,50 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       return
     }
     if (b.dataset.i === 'unlock') {
-      if (!confirm('Unlock every item on this device?')) return;
-      for (const it of gearPool())reelBag.counts[it.id] = Math.max(1, reelBag.counts[it.id] || 0);
-      saveReelBag();
+      if (!confirm('Unlock every item on your admin account?')) return;
+      if (!(await admCall('admin_set_items', {p_mode: 'all', p_item: null}))) return;
       admRefreshChar();
-      admMsg(`All ${gearPool().length} items unlocked.`);
+      admMsg(`All ${gearPool().length} items unlocked on your account.`);
       return
     }
     if (b.dataset.i === 'lock') {
-      if (!confirm('Lock every item on this device? Anything worn is taken off.')) return;
-      reelBag.counts = {};
-      reelBag.worn = {};
-      saveReelBag();
+      if (!confirm('Lock every item on your admin account? Anything worn is taken off.')) return;
+      if (!(await admCall('admin_set_items', {p_mode: 'none', p_item: null}))) return;
       admRefreshChar();
       admMsg('All items locked, the same as a new player.')
+      return
+    }
+    if (b.dataset.i === 'gm' || b.dataset.i === 'gf') {
+      const g = b.dataset.i === 'gm' ? 'm' : 'f';
+      if (!(await admCall('admin_set_gender', {p_gender: g}))) return;
+      lookThumbs.clear();
+      admRefreshChar();
+      setSpinUi();
+      admMsg('Your character is now ' + (g === 'm' ? 'male' : 'female') + '. Salon spins and styles follow it.');
+      return
+    }
+    if (b.dataset.i === 'sync') {
+      let items = {}, hair = {};
+      try {
+        items = JSON.parse(localStorage.getItem(reviewKey)) || {}
+      } catch {}
+      try {
+        hair = JSON.parse(localStorage.getItem(TIER_KEY)) || {}
+      } catch {}
+      const n = Object.keys(items).length + Object.keys(hair).length;
+      if (!n) return admMsg('No reviews found in this browser. Rate items on item-review.html and hairs on salon-review.html first.');
+      if (!confirm(`Copy ${Object.keys(items).length} item rarities and ${Object.keys(hair).length} hair tiers from this browser to the server? Everyone's reel and salon will use them.`)) return;
+      const res = await admCall('admin_set_tiers', {p_items: items, p_hair: hair});
+      if (!res) return;
+      const cat = await sb.rpc('get_reel_catalog', {p_token: token});
+      if (!cat.error) applyCatalog(cat.data);
+      renderCharacter();
+      setSpinUi();
+      admMsg(`Saved on the server: ${res.items} item rarities and ${res.hair} hair tiers.`)
     }
   });
-  function admToggleLock(it) {
-    if (reelBag.counts[it.id] > 0) {
-      delete reelBag.counts[it.id];
-      if (it.gear && reelBag.worn[it.gear.slot] === it.id) reelBag.worn[it.gear.slot] = null
-    }
-    else reelBag.counts[it.id] = 1;
-    saveReelBag();
+  async function admToggleLock(it) {
+    if (!(await admCall('admin_set_items', {p_mode: 'toggle', p_item: it.id}))) return;
     drawStage();
     renderReelBag();
     $('invInfo').textContent = `Admin: ${it.name} ${reelBag.counts[it.id] ? 'unlocked' : 'locked'} · Lock/unlock mode is on`;
@@ -6659,7 +7145,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   function playCele(code) {
     setTab('log');
     $('entry').scrollIntoView({block: 'start'});
-    const date = $('fDate').value, G = ['intake', 'sleep', 'steps'];
+    const date = $('fDate').value, G = Object.keys(entryFields);
     if (code === 'clear') {
       lastResult = null;
       renderGoals();
@@ -6678,7 +7164,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     }
     const res = {}, earned = [];
     G.forEach((g, i) => {
-      res[g] = code[i] === 'h' ? 'hit' : 'miss';
+      res[g] = code[i] === 'h' ? 'hit' : null;
       if (code[i] === 'h') earned.push(g)
     });
     setTimeout(() => {
@@ -6776,13 +7262,17 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   });
 
   function renderCharacter() {
-    if (!ch.loaded) return;
-    if (reelBag) refreshBag();
+    if (!ch.loaded || document.body.dataset.tab !== 'character') return;
     drawStage();
     renderSlotTabs();
     renderOpts();
   }
   async function loadCharacter() {
+    if (hostedArt || localArt) {
+      ch.loaded = true;
+      if (reelBag) renderCharacter();
+      return
+    }
     const {data, error} = await sb.rpc('get_character', {p_token: token});
     if (error) {
       if (signedOutErr(error)) {
@@ -6875,7 +7365,6 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     if (b.dataset.reelId) {
       const it = POOL.find(i => i.id === b.dataset.reelId);
       if (!it) return;
-      refreshBag();
       if (admEditLocks && me.admin) {
         admToggleLock(it);
         return
@@ -6888,15 +7377,15 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
         $('invInfo').textContent = it.name + ' · Collectible only. No wearable sprite available.';
         return
       }
-      const slot = it.gear.slot;
+      const slot = it.gear.slot, before = {...reelBag.worn};
       const remove = reelBag.worn[slot] === it.id;
       if (!remove && slot === 'Overall') reelBag.worn.Top = reelBag.worn.Bottom = null;
       if (!remove && (slot === 'Top' || slot === 'Bottom')) reelBag.worn.Overall = null;
       reelBag.worn[slot] = remove ? null : it.id;
-      saveReelBag();
       drawStage();
       renderReelBag();
-      $('invInfo').textContent = it.name + (remove ? ' removed' : ' equipped') + ' · Local demo';
+      $('invInfo').textContent = it.name + (remove ? ' removed' : ' equipped');
+      saveWorn(before);
       return;
     }
     if (b.dataset.locked) {
@@ -6911,8 +7400,273 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     clearTimeout(lookTimer);
     lookTimer = setTimeout(saveLook, 500);
   });
+  // Show the change straight away, then save it; if the server refuses, put the outfit back.
+  let wornSave = Promise.resolve(), salonSave = Promise.resolve();
+  function saveWorn(before) {
+    const worn = Object.fromEntries(Object.entries(reelBag.worn).filter(([, v]) => v));
+    wornSave = wornSave.then(async () => {
+      const {data, error} = await sb.rpc('set_worn', {p_token: token, p_worn: worn});
+      if (!error && data?.ok) return;
+      if (error && signedOutErr(error)) {
+        keepToken(null);
+        showSignedOut();
+        return
+      }
+      if (data?.items) applyInventory(data);
+      else if (reelBag) reelBag.worn = before;
+      if (ch.loaded) {
+        drawStage();
+        renderReelBag()
+      }
+      $('invInfo').textContent = (data?.error || 'Couldn’t save your outfit. Check your connection.')
+    }).catch(() => {});
+  }
+  let socialRequest = 0;
+  // The complete walk poses use a different base palette. Convert to the starter
+  // palette first, then apply the player's usual skin filter.
+  function walkingSprite(original, player, index) {
+    const svg = original.cloneNode(true);
+    const id = 'walkBase' + index;
+    svg.insertAdjacentHTML('afterbegin', `<defs><filter id="${id}" color-interpolation-filters="sRGB">
+      <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 1 0 0 0  0 0 0 1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0 1 1"/>
+        <feFuncG type="table" tableValues="0 .25 .37 .45 .68 .75 .8 .87 .93 .97 1 1 1 1 1 1"/>
+        <feFuncB type="table" tableValues="0 .18 .30 .38 .61 .69 .74 .82 .93 .97 1 1 1 1 1 1"/>
+      </feComponentTransfer></filter></defs>`);
+    const body = svg.querySelector('[data-body]'), arm = svg.querySelector('[data-arm]');
+    for (const part of [body, arm]) {
+      const tone = part.getAttribute('filter');
+      part.setAttribute('filter', 'url(#' + id + ')' + (tone ? ' ' + tone : ''));
+    }
+    const parts = [...svg.querySelectorAll('[data-clothing],[data-gear="Shoes"]')].map(el => {
+      const slot = el.dataset.clothing || 'Shoes', item = player.worn[slot];
+      const z = el.dataset.layerZ || POOL.find(i => i.id === item)?.gear.parts[el.dataset.part][0].z;
+      return {el, item, z, rest: el.cloneNode()}
+    });
+    const head = svg.querySelectorAll('[data-layer],[data-gear="Accessory"],[data-gear="Cap"]');
+    const waist = svg.querySelectorAll('[data-waist],[data-bra],[data-gear="Cape"]');
+    const weapons = svg.querySelectorAll('[data-gear="Weapon"]');
+    const shift = (el, [x, y]) => el.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+    function paint(el, frame) {
+      for (const [key, value] of Object.entries({href:frame.src, width:frame.w, height:frame.h, x:frame.x, y:frame.y})) {
+        el.setAttribute(key, value);
+      }
+    }
+    svg.setAttribute('aria-hidden', 'true');
+    original.after(svg);
+    return {svg, pose(frame) {
+      paint(body, frame.body);
+      paint(arm, frame.arm);
+      head.forEach(el => shift(el, frame.head));
+      waist.forEach(el => shift(el, frame.waist));
+      weapons.forEach(el => shift(el, frame.hand));
+      for (const {el, item, z, rest} of parts) {
+        const layer = frame.items[item]?.[z];
+        if (layer) {
+          el.removeAttribute('transform');
+          paint(el, layer);
+        } else {
+          for (const key of ['href','width','height','x','y']) el.setAttribute(key, rest.getAttribute(key));
+          shift(el, z === 'mailArm' ? frame.hand : frame.waist);
+        }
+      }
+    }};
+  }
+  function socialWalk(node, player, spot, index) {
+    const idle = node.querySelector('svg');
+    let direction = index % 2 ? 1 : -1;
+    function stroll() {
+      if (!node.isConnected) return;
+      if (document.hidden || !window.mapleWalk) {
+        setTimeout(stroll, 2000);
+        return
+      }
+      const walk = walkingSprite(idle, player, index);
+      idle.style.display = 'none';
+      const distance = spot.range * (.7 + .3 * Math.random());
+      const duration = Math.max(620, distance * 10);
+      const start = performance.now();
+      let last = -1;
+      function step(now) {
+        if (!node.isConnected) return;
+        const progress = Math.max(0, (now - start) / duration);
+        if (progress >= 2) {
+          walk.svg.remove();
+          idle.style.display = '';
+          node.style.translate = '';
+          direction *= -1;
+          setTimeout(stroll, 6500 + Math.random() * 8500);
+          return
+        }
+        const offset = distance * (1 - Math.abs(1 - progress));
+        node.style.translate = Math.round(direction * offset) + 'px 0';
+        walk.svg.style.transform = direction * (progress < 1 ? 1 : -1) > 0 ? 'scaleX(-1)' : '';
+        const pose = [0, 1, 2, 1][Math.floor((now - start) / 145) & 3];
+        if (pose !== last) walk.pose(window.mapleWalk[pose]);
+        last = pose;
+        requestAnimationFrame(step);
+      }
+      step(start);
+    }
+    setTimeout(stroll, 1800 + index % 6 * 1300 + Math.random() * 1200);
+  }
+  // Grass lines and usable horizontal ranges in the supplied 2218 × 1870 map.
+  function mapPositions(players) {
+    const ledges = [[361, 1360, 1484], [901, 620, 1560], [1140, 520, 1650],
+      [1380, 500, 1660], [1681, 130, 2080]];
+    const scores = [...new Set(players.map(p => p.loggedDays).filter(Boolean))];
+    // A tied first place needs a wider ledge than the single summit.
+    const top = players.length > 1 && players[0].loggedDays === players[1].loggedDays ? 1 : 0;
+    const rows = ledges.map(() => []);
+    players.forEach(p => {
+      const rank = scores.indexOf(p.loggedDays);
+      const level = !p.loggedDays ? 4 : Math.min(3, top + rank);
+      rows[level].push(p);
+    });
+    const positions = [];
+    rows.forEach((row, i) => {
+      if (!row.length) return;
+      const [y, left, right] = ledges[i];
+      const range = Math.min(i === 0 ? 39 : 110, (right - left) / (row.length * 5));
+      const gap = row.length === 1 ? 0 : Math.min(300, (right - left - 2 * range) / (row.length - 1));
+      const half = gap * (row.length - 1) / 2;
+      const centre = Math.max(left + half + range, Math.min(right - half - range, 1422 - i * 85));
+      row.forEach((_, j) => positions.push({
+        x: centre - half + gap * j, y, range: gap ? Math.min(range, gap * .16) : range,
+        scale: gap ? Math.min(1.5, gap / 180) : 1.5
+      }));
+    });
+    return positions;
+  }
+  const viewport = $('socialView'), world = $('socialMap'), touches = new Map();
+  let camera = {x: 0, y: 0, z: 1}, positions = [];
+  function moveCamera(x, y, z) {
+    const w = viewport.clientWidth, h = viewport.clientHeight;
+    const bound = (v, space) => space > 0 ? space / 2 : Math.max(space, Math.min(0, v));
+    camera = {x: bound(x, w - 2218 * z), y: bound(y, h - 1870 * z), z};
+    world.style.transform = `translate(${camera.x}px,${camera.y}px) scale(${z})`;
+  }
+  function fitPlayers() {
+    if (!positions.length || !viewport.clientWidth) return;
+    const ys = positions.map(p => p.y);
+    const l = Math.min(...positions.map(p => p.x - p.range)) - 110;
+    const r = Math.max(...positions.map(p => p.x + p.range)) + 110;
+    const t = Math.min(...ys) - 255, b = Math.max(...ys) + 85;
+    const w = viewport.clientWidth, h = viewport.clientHeight;
+    const z = Math.min(1.2, w / (r - l), h / (b - t));
+    moveCamera((w - (r + l) * z) / 2, (h - (t + b) * z) / 2, z);
+  }
+  function zoomMap(factor, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2, dx = 0, dy = 0) {
+    const min = Math.min(viewport.clientWidth / 2218, viewport.clientHeight / 1870);
+    const z = Math.max(min, Math.min(3, camera.z * factor));
+    moveCamera(x + dx - (x - camera.x) * z / camera.z, y + dy - (y - camera.y) * z / camera.z, z);
+  }
+  function gesture() {
+    const [a, b = a] = touches.values(), rect = viewport.getBoundingClientRect();
+    return {x: (a.x + b.x) / 2 - rect.left, y: (a.y + b.y) / 2 - rect.top,
+      distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))};
+  }
+  viewport.onpointerdown = e => {
+    if (touches.size >= 2 || e.button !== 0) return;
+    viewport.setPointerCapture(e.pointerId);
+    touches.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  };
+  viewport.onpointermove = e => {
+    if (!touches.has(e.pointerId)) return;
+    const before = gesture();
+    touches.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    const after = gesture();
+    zoomMap(after.distance / before.distance, before.x, before.y, after.x - before.x, after.y - before.y);
+  };
+  viewport.onlostpointercapture = viewport.onpointerup = viewport.onpointercancel = e => touches.delete(e.pointerId);
+  viewport.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = viewport.getBoundingClientRect();
+    zoomMap(Math.exp(-e.deltaY * .002), e.clientX - rect.left, e.clientY - rect.top);
+  }, {passive: false});
+  $('mapMinus').onclick = () => zoomMap(1 / 1.4);
+  $('mapPlus').onclick = () => zoomMap(1.4);
+  $('mapHome').onclick = fitPlayers;
+  new ResizeObserver(fitPlayers).observe(viewport);
+  let sceneLoad;
+  async function loadScene(session) {
+    if (hostedArt) {
+      const pack = await fetchPack('tracker-scene', 'af55cd502fd91b02c5c8bf78a690296a15a6e1d6f6d53f0e293684da284f7046', session);
+      if (session !== token) return;
+      window.mapleWalk = pack.mapleWalk;
+      return pack['social-map']
+    }
+    if (localArt && !window.mapleWalk) await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.onload = resolve;
+      script.onerror = reject;
+      script.src = './walk-local.js';
+      document.head.append(script);
+    });
+    return './icons/social-map.png'
+  }
+  async function loadSocial() {
+    const session = token, request = ++socialRequest;
+    const current = () => request === socialRequest && session === token && document.body.dataset.tab === 'social';
+    const map = $('socialMap'), count = $('socialCount');
+    count.textContent = 'Loading…';
+    try {
+      await Promise.allSettled([wornSave, salonSave]);
+      if (!current() || !reelBag || !window.mapleSalon) return;
+      sceneLoad ??= loadScene(session).catch(error => {
+        sceneLoad = null;
+        throw error
+      });
+      const [art, {data, error}] = await Promise.all([sceneLoad, sb.rpc('get_social_map', {p_token: session})]);
+      if (!current()) return;
+      if (error && signedOutErr(error)) {
+        keepToken(null);
+        showSignedOut();
+        return
+      }
+      if (error || !Array.isArray(data)) throw error;
+      data.sort((a, b) => b.loggedDays - a.loggedDays || a.name.localeCompare(b.name, 'en'));
+      positions = mapPositions(data);
+      if (!art) throw new Error('Missing Social map');
+      if (!map.style.backgroundImage) map.style.backgroundImage = 'url("' + art + '")';
+      const players = data.map((player, i) => {
+        const node = document.createElement('div');
+        node.className = 'mapPlayer' + (player.self ? ' isMe' : '');
+        node.setAttribute('role', 'listitem');
+        const {x, y, scale} = positions[i];
+        node.style.left = x + 'px';
+        node.style.top = y + 'px';
+        node.style.setProperty('--size', scale);
+        if (player.name.length > 14) node.classList.add('longName');
+        node.innerHTML = dressedStarter({player}) +
+          '<div class="mapTag"><b>' + esc(player.name) + '</b><span>' + esc(player.month) + ' · ' +
+          player.loggedDays + (player.loggedDays === 1 ? ' day' : ' days') + '</span></div>';
+        node.querySelector('svg').setAttribute('aria-hidden', 'true');
+        return node
+      });
+      map.replaceChildren(...players);
+      players.forEach((node, i) => {
+        socialWalk(node, data[i], positions[i], i);
+        startMapleIdle(node.querySelector('svg'), data[i]);
+      });
+      count.textContent = data.length + (data.length === 1 ? ' player' : ' players');
+      fitPlayers();
+    } catch {
+      if (current()) count.textContent = 'Refresh to retry';
+    }
+  }
+  $('socialRefresh').onclick = loadSocial;
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && document.body.dataset.tab === 'social') loadSocial();
+  });
   function setTab(t) {
     document.body.dataset.tab = t;
+    if (t === 'social') loadSocial();
+    else {
+      socialRequest++;
+      $('socialMap').replaceChildren();
+    }
     $('tabs2').querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
     if (t === 'character') {
       if (!ch.loaded) loadCharacter(); else renderCharacter()
@@ -6923,7 +7677,6 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
     if (t === 'character') fitChar();
     if (t === 'admin') {
       loadRequests();
-      refreshBag();
       $('admMesos').value = reelBag ? reelBag.mesos : '';
       $('admCoupons').value = reelBag ? reelBag.coupons || 0 : '';
       $('admPremium').value = reelBag ? reelBag.premium || 0 : ''
@@ -6951,7 +7704,13 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   });
   async function load() {
     setStatus('Loading…');
-    const {data, error} = await sb.rpc('get_entries', {p_token: token});
+    const session = token;
+    let edited = false;
+    const markEdited = () => { edited = true };
+    $('f').addEventListener('input', markEdited, {once: true});
+    const {data, error} = await Promise.resolve(sb.rpc('get_entries', {p_token: session}))
+      .finally(() => $('f').removeEventListener('input', markEdited));
+    if (session !== token) return;
     if (error) {
       if (signedOutErr(error)) {
         keepToken(null);
@@ -6962,6 +7721,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       return
     }
     days = new Map((data || []).map(r => [r.date, r]));
+    if (!edited && days.has($('fDate').value)) fill($('fDate').value);
     render();
     setStatus(days.size + ' days logged');
   }
@@ -6975,6 +7735,11 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
   }
 
   function showSignedOut() {
+    sceneLoad = null;
+    socialRequest++;
+    $('socialMap').replaceChildren();
+    $('socialMap').style.removeProperty('background-image');
+    $('socialCount').textContent = '';
     document.body.classList.remove('admin');
     if (hostedArt && artSession) {
       artSession = null;
@@ -6983,28 +7748,29 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
       return;
     }
     me = {target: null, tokens: 0, grants: [], sleepT: 80, stepsT: 10000};
+    reelBag = null;
     resetView();
     document.body.classList.add('out');
     setMode('in')
   }
 
-  function showSignedIn(name) {
+  function showSignedIn(name, profile) {
     resetView();
     document.body.classList.remove('out');
     const nm = (name || '').trim().split(/\s+/)[0];
     $('who').textContent = nm ? nm + '’s tracker' : 'Your tracker';
     $('acctEmail').textContent = 'Signed in as ' + (name || 'you');
     myName = name || '';
-    if (hostedArt) bagKey = 'maple-demo-inventory-v1:' + myName;
     me = {target: null, tokens: 0, grants: [], sleepT: 80, stepsT: 10000, on: true};
     showTarget();
     showTokens();
     ch = {look: {...SP.DEFAULT_LOOK}, owned: new Set(), slot: 'hair', loaded: false};
     setTab('log');
+    reelBag = null;
     loadApprovedArt(token);
     load();
-    refreshMe();
-    loadCharacter();
+    initReelBag();
+    refreshMe(profile);
   }
   if (!sb) {
     document.body.classList.add('out');
@@ -7028,7 +7794,7 @@ const sb=window.supabase&&window.TRACKER_CONFIG&&!/YOUR_/.test(TRACKER_CONFIG.SU
         return
       }
       $('authMsg').textContent = '';
-      showSignedIn(data.name);
+      showSignedIn(data.name, data);
     }, () => {
       $('authMsg').textContent = 'Couldn’t connect. Check your internet and reload.'
     });
@@ -7071,6 +7837,39 @@ html.maple.dark {
   border-radius: 9px!important;
   box-shadow: inset 0 0 0 1px #b9cbd5,inset 0 0 0 4px #405263,inset 0 0 0 5px #14222e,inset 0 0 0 7px var(--rim),0 3px 7px #00172a80!important
 }
+body[data-tab=social] #hero {display:none}
+body[data-tab=social] #social {padding-top:10px!important}
+#social h2 {display:flex; align-items:center; justify-content:space-between}
+#socialRefresh {font: bold 19px/1 Tahoma,sans-serif; min-width:38px; padding:2px 8px}
+#socialBar,#socialHint {padding:9px 10px; font-size:12px}
+#socialBar {display:flex; align-items:center; justify-content:space-between; gap:6px}
+#socialCount {font: bold 12px Tahoma,sans-serif}
+#socialView {
+  position:relative;
+  height:clamp(300px, 100dvh - 235px - env(safe-area-inset-bottom,0px), 710px);
+  overflow:hidden; touch-action:none; user-select:none; cursor:grab;
+  border:2px solid #374e60; border-radius:5px; background:#1c3654
+}
+#socialView:active {cursor:grabbing}
+#socialMap {position:absolute; width:2218px; height:1870px; transform-origin:0 0; pointer-events:none; background-color:#3466cc}
+.mapPlayer {position:absolute; width:90px; height:108px; transform-origin:50% 91.6667%; transform:translate(-50%,-91.6667%) scale(var(--size))}
+.mapPlayer > svg {width:100%; height:100%; overflow:visible; image-rendering:pixelated}
+.mapPlayer.longName {width:70px; height:84px}
+.mapPlayer.longName .mapTag {font-size:11px}
+.mapTag {
+  position:absolute; left:50%; bottom:92%; transform:translateX(-50%);
+  display:grid; justify-items:center; gap:2px; padding:4px 9px;
+  color:white; background:#102134dc; border:1px solid #ffffffe0;
+  border-radius:5px; box-shadow:0 1px 2px #14212ecc,inset 0 1px #fff3;
+  font:bold 13px/1.15 Tahoma,sans-serif; text-shadow:1px 1px #111;
+  text-align:center; width:max-content; max-width:134px; overflow-wrap:anywhere
+}
+.mapTag span {font-size:11px; color:#ffdc85}
+.mapTag i {font-style:normal}
+.isMe .mapTag {border-color:#ffdf63; color:#fff39c; background:#173651ee}
+#socialHint {display:flex; justify-content:center; gap:6px; padding:6px}
+#socialHint button {min-width:42px; min-height:34px; padding:0 12px; color:white; font:bold 18px Tahoma,sans-serif; border:1px solid #205a7a; border-radius:5px; background:linear-gradient(#55cce6,#1485ad); text-shadow:0 1px #124461}
+#socialHint #mapHome {font-size:12px}
 .maple .pane>.wrap>h2,.maple #who {
   letter-spacing: .3px!important;
   color: #ffeb83!important;
@@ -7123,7 +7922,7 @@ html.maple.dark {
   white-space: normal;
 }
 .maple #admin .plRow {
-  grid-template-columns: minmax(0,1fr) 68px auto auto;
+  grid-template-columns: minmax(0,1fr) 68px auto;
   align-items: center;
 }
 .maple #admin .admMeso {
@@ -7172,7 +7971,7 @@ html.maple.dark {
   outline: 2px solid #10bfe4;
   outline-offset: 1px;
 }
-.maple #f :is(input,select,textarea), .maple #admin input, .maple #pinDialog input {
+.maple #f :is(input,select,textarea), .maple #admin input, .maple #pinDialog input, .maple #invDialog input {
   border-radius: var(--control-radius)!important;
   box-shadow: inset 0 2px 4px #061b3040,0 1px var(--rim)!important
 }
@@ -7194,19 +7993,20 @@ html.maple.dark {
   margin: 0;
   flex: none
 }
-@media (max-width: 420px) {
-  .maple #tabs2 button[data-tab] .pixMark {
-    width: 17px!important;
-    height: 17px!important;
-  }
-  .maple #tabs2 button[data-tab=weeks] {
-    flex-grow: 1.2;
-  }
+#tabs2 button > span:not(.dot) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%)
 }
-@media (max-width: 350px) {
-  .maple #tabs2 button[data-tab] .pixMark {
-    display: none!important;
-  }
+#tabs2 button svg {
+  width: 21px!important;
+  height: 21px!important
+}
+.maple #tabs2 [data-tab=social] .pixMark {
+  width: 32px!important;
+  height: 24px!important
 }
 .maple #tabs2 button:has(.pixMark)>svg {
   display: none!important
@@ -7288,6 +8088,7 @@ html.maple.dark {
     weeks: '.kkk.kkk./kwwwkwwwk/kwyykyywk/kwwwkwwwk/kwyykyywk/kwwwkwwwk/koookoook/krrrkrrrk/kkkkkkkkk',
     days: '..k...k../kkkkkkkkk/krwrrrwrk/krrrrrrrk/kkkkkkkkk/kwwwwwwwk/kwbwbwbwk/kwwwwwwwk/kwbwbwbwk/kkkkkkkkk',
     character: '..kkkkk../.kssskkk./kskskskkk/kkpkppkkk/kpppppppk/kpkwpkwpk/.pkpppkp./.kpppppk./..kkkkk..',
+    social: '..kkk.....kkk../.kyyyk...krrrk./kyyyyyk.krrrrrk/kykypyk.krpkrrk/kpppppk.kpppppk/kpkpkkkkkkkpkpk/kpppkssskkkpppk/.kkkskskskkkkk./...kkpkppkkk.../...kpppppppk.../...kpkwpkwpk.../....kpppppk..../.....kkkkk.....',
     fW: '.kkkkkkk./kbbwwwbbk/kbwkrkwbk/kbbwkwbbk/kbbbbbbbk/kbssbssbk/kbssbssbk/ksssssssk/.kkkkkkk.',
     fKj: '.....kk../....kgk../.kkkkkkk./kwrryrrrk/kwrrrrrrk/krrrrrrrk/.krrrrrk./.kroooork./..kkkkk..',
     fS: '...kkk../..kyk.../.kyk..y./kyyk...y/kyyk..../kyyyk.../.kyyykkk/..kyyyk./...kkk..',
@@ -7295,7 +8096,8 @@ html.maple.dark {
   };
   for (const [key, rows] of Object.entries(sprites)) {
     const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-    canvas.width = canvas.height = 10;
+    canvas.width = key === 'social' ? 15 : 10;
+    canvas.height = key === 'social' ? 13 : 10;
     rows.split('/').forEach((line, y) => [...line].forEach((c, x) => {
       if (palette[c]) {
         ctx.fillStyle = palette[c];
