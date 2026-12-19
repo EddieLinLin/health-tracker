@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Combat prototype · Snail Patch</title>
+<title>IRLgotchi · Combat test</title>
 <meta name="robots" content="noindex">
 <style>
 :root{--ink:#1d2a36;--pan:#eef2f5;--metal:linear-gradient(#4b5b69,#2a3642 45%,#1b252f);--cyan:linear-gradient(#5fd3f3,#1fa3d3);
@@ -31,13 +31,7 @@ button{font:700 12px var(--px);cursor:pointer}
 @media (orientation:landscape) and (max-height:500px){.rotate{display:grid;position:fixed;inset:0;z-index:50;place-items:center;background:#0b1620e6;color:#ffef74;font:700 16px var(--px);text-align:center;padding:20px}}
 select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #b9c5cf;border-radius:6px;background:#fff;color:var(--ink);margin-bottom:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<div class="rotate">Turn your phone upright to play.</div>
-<div class="app">
-
-<style>
+</style><style>
 .member{display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:start;padding:6px;margin-bottom:6px;border:1px solid #b9c5cf;border-radius:6px;background:#fff}
 .member.off{opacity:.5}
 .member .face{width:72px;height:84px;display:grid;place-items:end center;overflow:hidden;background:linear-gradient(#59abe1,#c4edff 55%,#8dc96f 56%);border-radius:4px}
@@ -49,22 +43,7 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
 .member .abil{font-size:10px;color:#56697a;margin-top:3px}
 .stash{font-size:12px;line-height:1.5}
 .note{font-size:11px;color:#56697a;margin:6px 0}
-</style>
-<div class="frame" id="loadout">
-  <h1>Party loadout <small>Prototype · stand-in art</small></h1>
-  <div class="scroll">
-    <div class="sub">Encounter</div>
-    <select class="enc" id="encSel"><option value="snails">Snail Patch (trash)</option><option value="mushmom">Mushmom (boss)</option></select>
-    <div class="sub">Party (1–3 players) <label><input type="checkbox" id="testArmoury"> Test armoury</label></div>
-    <div id="members"></div>
-    <div class="sub">Stash</div>
-    <div class="stash" id="stash"></div>
-    <p class="note">Starter kit: Basic Sword, Basic Shield, Standard Staff. Trash drops (20% per player per clear): Wooden Mallet, Rusty Buckler, Monk's Robes, Shoddy Hide Armour. Test armoury adds the Mushmom loot and test pieces (dagger, greatsword, tower shield, holy tome, chain mail, trinkets). You play every party member in turn.</p>
-  </div>
-  <div class="row2"><button class="btn grey" id="resetStash">Reset stash</button><button class="btn go" id="enter">Enter</button></div>
-</div>
-
-<style>
+</style><style>
 .field{--horizon:34%;position:relative;flex:1;min-height:200px;border-radius:5px;overflow:hidden;border:1px solid #20313f;
   background:linear-gradient(#3d97e0,#bfe9ff var(--horizon),#78c25a var(--horizon),#5fae48 70%,#4f9a3e)}
 .field::after{content:'';position:absolute;left:0;right:0;top:var(--horizon);height:5px;background:repeating-linear-gradient(90deg,#3f8a2d 0 6px,#5fb14a 6px 12px)}
@@ -143,8 +122,7 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
 .ring.taunt{border:2px dashed #ff6b5a;box-shadow:0 0 10px #ff6b5a}
 .ring.on{opacity:1;animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{scale:1.04}}
-</style>
-<style>
+</style><style>
 .fx{position:absolute;pointer-events:none;z-index:5;transform:translate(-50%,-50%)}
 .fx.slash{width:70px;height:70px;animation:fxfade .4s forwards}
 .fx.slash path{stroke-dasharray:120;stroke-dashoffset:120;animation:draw .22s forwards}
@@ -201,6 +179,45 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
 .confetti{position:absolute;top:-10px;width:7px;height:11px;z-index:10;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(700px) rotate(720deg)}}
 </style>
+<style>
+.lobby .card{padding:8px;margin-bottom:6px;border:1px solid #b9c5cf;border-radius:6px;background:#fff;font-size:12px;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+.lobby .card b{font-size:13px}
+.lobby .card small{display:block;color:#56697a}
+.lobby .btn{min-height:36px;padding:0 12px}
+.empty{font-size:12px;color:#56697a;padding:6px 2px}
+.signin label{display:block;font-size:11px;font-weight:700;color:#56697a;margin:8px 0 3px;text-transform:uppercase}
+.signin input{width:100%;min-height:40px;font:700 16px var(--px);border:1px solid #b9c5cf;border-radius:6px;padding:0 10px}
+.msg{min-height:1.2em;font-size:12px;font-weight:700;color:#c0392b;margin:6px 0}
+.wait{font-size:12px;color:#56697a;line-height:1.5}
+.wait b{color:var(--ink)}
+.plan{font-size:11px;color:#56697a;margin-top:6px;line-height:1.4}
+</style>
+</head>
+<body>
+<div class="rotate">Turn your phone upright to play.</div>
+<div class="app">
+
+<div class="frame signin" id="signin" hidden>
+  <h1>Combat test <small>IRLgotchi</small></h1>
+  <p class="note">Sign in with your IRLgotchi name and PIN.</p>
+  <label for="nm">First name</label><input id="nm" autocomplete="username">
+  <label for="pin">4-digit PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password">
+  <p class="msg" id="signMsg" role="alert"></p>
+  <button class="btn go" id="signBtn" style="width:100%">Sign in</button>
+</div>
+
+<div class="frame lobby" id="lobby" hidden>
+  <h1>Combat test <small id="who"></small></h1>
+  <div class="scroll">
+    <div class="sub">Your loadout</div>
+    <div id="myLoadout"></div>
+    <div class="sub">Battles <button class="btn grey" id="refresh" style="min-height:22px;padding:0 8px;font-size:10px">Refresh</button></div>
+    <div id="list"></div>
+    <p class="note">Test only: Snail Patch or Mushmom (the leader picks in the party lobby), parties of 1–3. Rounds play once everyone in the party has picked; you can close the page and come back. The leader can skip a quiet player.</p>
+  </div>
+  <div class="row2"><button class="btn grey" id="signOut">Sign out</button><button class="btn go" id="create">Create battle</button></div>
+</div>
+
 <div class="frame" id="battle" hidden>
   <h1><span id="encName">Snail Patch</span> <small id="roundNo">Round 1</small></h1>
   <div class="field" id="field">
@@ -221,358 +238,42 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
     <div class="row2" style="grid-template-columns:1fr"><button class="btn grey" id="undo">Back</button></div>
   </div>
 </div>
+  <div class="frame" id="room" hidden>
+    <h1>Party lobby <small id="roomCode"></small></h1>
+    <div class="scroll">
+      <div class="sub">Encounter</div>
+      <select class="enc" id="roomEnc"><option value="snails">Snail Patch (trash)</option><option value="mushmom">Mushmom (boss)</option></select>
+      <div class="sub">Party</div>
+      <div id="roomMembers"></div><p class="wait" id="roomWait"></p></div>
+    <div class="row2"><button class="btn grey" id="roomBack">Back</button><button class="btn go" id="roomStart">Start fight</button></div>
+  </div>
 </div>
 
-<script>
-// IRLgotchi combat rules (prototype). Pure functions: the same state + actions + seed always
-// gives the same result, so this can later move to the server unchanged in behaviour.
-(function (root) {
-  'use strict';
-
-  // ---- Content -------------------------------------------------------------------------------
-  const ITEMS = {
-    sword:   {name: 'Basic Sword', slot: 'main', hands: 1, abilities: ['slash']},
-    staff:   {name: 'Standard Staff', slot: 'main', hands: 2, abilities: ['bash', 'minorMend']},
-    mallet:  {name: 'Wooden Mallet', slot: 'main', hands: 2, abilities: ['smash', 'groundPound'], drop: true},
-    shield:  {name: 'Basic Shield', slot: 'off', abilities: ['guard']},
-    buckler: {name: 'Rusty Buckler', slot: 'off', abilities: ['shieldBash'], drop: true},
-    robes:   {name: "Monk's Robes", slot: 'armour', bonus: {pie: 2}, drop: true},
-    hide:    {name: 'Shoddy Hide Armour', slot: 'armour', bonus: {end: 2}, drop: true},
-    // Mushmom loot
-    sporeStaff:  {name: 'Spore Staff', slot: 'main', hands: 2, abilities: ['sporeDust', 'fungalBloom'], boss: true},
-    mushroomCap: {name: 'Mushroom Cap', slot: 'trinket', passive: 'sporeBurst', boss: true},
-    // Test armoury: extra pieces for trying builds
-    dagger:      {name: 'Iron Dagger', slot: 'main', hands: 1, abilities: ['quickStab', 'backstab'], test: true},
-    greatsword:  {name: 'Training Greatsword', slot: 'main', hands: 2, abilities: ['heavySwing', 'cleave'], test: true},
-    towerShield: {name: 'Tower Shield', slot: 'off', abilities: ['guard', 'taunt'], test: true},
-    holyTome:    {name: 'Holy Tome', slot: 'off', abilities: ['blessing'], test: true},
-    chainMail:   {name: 'Chain Mail', slot: 'armour', bonus: {str: 2}, def: 2, test: true},
-    phoenix:     {name: 'Phoenix Feather', slot: 'trinket', passive: 'phoenix', test: true},
-    clover:      {name: 'Lucky Clover', slot: 'trinket', passive: 'lucky', test: true},
-  };
-  const TRASH_LOOT = ['mallet', 'buckler', 'robes', 'hide'];
-
-  // kind: damage | heal | guard. type: slash | crush | holy. cd = rounds before it can be used again.
-  const ABILITIES = {
-    slash:       {name: 'Slash', kind: 'damage', type: 'slash', power: 9, target: 'enemy'},
-    bash:        {name: 'Bash', kind: 'damage', type: 'crush', power: 5, target: 'enemy'},
-    minorMend:   {name: 'Minor Mend', kind: 'heal', power: 12, target: 'ally', cd: 1},
-    smash:       {name: 'Smash', kind: 'damage', type: 'crush', power: 14, target: 'enemy'},
-    groundPound: {name: 'Ground Pound', kind: 'damage', type: 'crush', power: 6, target: 'allEnemies', cd: 3},
-    guard:       {name: 'Guard', kind: 'guard', target: 'self'},
-    shieldBash:  {name: 'Shield Bash', kind: 'damage', type: 'crush', power: 4, target: 'enemy', parry: true, threat: 3},
-    pickUp:      {name: 'Pick up', kind: 'revive', target: 'downed'},
-    sporeDust:   {name: 'Spore Dust', kind: 'hot', power: 5, turns: 3, target: 'ally'},
-    fungalBloom: {name: 'Fungal Bloom', kind: 'heal', power: 9, target: 'allAllies', cd: 3},
-    quickStab:   {name: 'Quick Stab', kind: 'damage', type: 'slash', power: 6, target: 'enemy'},
-    backstab:    {name: 'Backstab', kind: 'damage', type: 'slash', power: 10, target: 'enemy', critBonus: 0.3, cd: 2},
-    heavySwing:  {name: 'Heavy Swing', kind: 'damage', type: 'slash', power: 15, target: 'enemy'},
-    cleave:      {name: 'Cleave', kind: 'damage', type: 'slash', power: 8, target: 'allEnemies', cd: 2},
-    taunt:       {name: 'Taunt', kind: 'taunt', target: 'self', cd: 3},
-    blessing:    {name: 'Blessing', kind: 'shield', power: 12, target: 'ally', cd: 2},
-  };
-
-  const ENCOUNTERS = {
-    snails: {
-      name: 'Snail Patch',
-      enemies: [
-        {id: 'green', name: 'Green Snail', hp: 20, atk: 3, def: 0, spd: 1, colour: 'green', weak: 'crush', resist: 'slash'},
-        {id: 'blue', name: 'Blue Snail', hp: 26, atk: 4, def: 1, spd: 2, colour: 'blue', weak: 'crush', resist: 'slash'},
-        {id: 'red', name: 'Red Snail', hp: 32, atk: 5, def: 1, spd: 3, colour: 'red', weak: 'crush', resist: 'slash'},
-      ],
-    },
-    // Month 1 boss. Every 4th round she jump-stomps her top-threat target (one-shots a normal player;
-    // Guard barely helps, a half parry halves it). The round before, dust rises at her feet (no text).
-    // At 30% HP she enrages: stomps every 3rd round and each stomp also sends out party-wide damage.
-    mushmom: {
-      name: 'Mushmom',
-      boss: true,
-      enemies: [
-        {id: 'mushmom', name: 'Mushmom', hp: 700, atk: 11, def: 3, spd: 6, colour: 'boss', boss: 'mushmom',
-          stomp: 190, stompGuardCut: 0.15, enrageAt: 0.3, enragedEvery: 3, every: 4, radiate: 28},
-      ],
-    },
-  };
-
-  const RULES = {miss: 0.05, variance: 0.20, weak: 1.5, resist: 0.75, guardCut: 0.4, guardThreat: 12,
-    critBase: 0.05, critPerDex: 0.01, critMult: 1.5, critMultPerDex: 0.02, healThreat: 0.5, pickUpHp: 0.3};
-
-  // ---- Random numbers (seeded, so a round can be replayed exactly) ----------------------------
-  function rng(seed) {
-    let s = seed >>> 0 || 1;
-    return () => {
-      s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0;
-      return s / 4294967296;
-    };
-  }
-
-  // ---- Setup ---------------------------------------------------------------------------------
-  function statsFor(member) {
-    const st = {...member.skills};
-    for (const slot of ['main', 'off', 'armour', 'trinket']) {
-      const it = ITEMS[member.gear[slot]];
-      if (it?.bonus) for (const k in it.bonus) st[k] += it.bonus[k];
-    }
-    return st;
-  }
-  function abilitiesFor(member) {
-    const list = [];
-    for (const slot of ['main', 'off']) for (const a of ITEMS[member.gear[slot]]?.abilities || []) list.push(a);
-    return list;
-  }
-  // scale > 1 makes repeat clears harder (more health and damage).
-  function newBattle(partyIn, encounterId, seed, scale = 1) {
-    const enc = ENCOUNTERS[encounterId];
-    const party = partyIn.map((m, i) => {
-      const stats = statsFor(m);
-      const maxHp = 40 + 8 * stats.end;
-      const armour = ITEMS[m.gear.armour], trinket = ITEMS[m.gear.trinket];
-      return {id: 'p' + i, side: 'party', name: m.name, gear: {...m.gear}, stats, maxHp, hp: maxHp,
-        threat: 0, cds: {}, down: false, guard: false, parry: false, abilities: abilitiesFor(m),
-        armourDef: armour?.def || 0, passive: trinket?.passive || null, hot: null, absorb: 0, taunt: false, phoenixUsed: false};
-    });
-    const enemies = enc.enemies.map(e => {
-      const hp = Math.round(e.hp * scale);
-      const out = {...e, side: 'enemy', hp, maxHp: hp, down: false, atk: Math.round(e.atk * scale)};
-      if (e.stomp) Object.assign(out, {stomp: Math.round(e.stomp * scale), radiate: Math.round(e.radiate * scale), enraged: false, nextStomp: e.every, tell: false});
-      return out;
-    });
-    for (const e of enemies) if (e.stomp) e.tell = e.nextStomp === 1;
-    return {encounter: encounterId, round: 0, party, enemies, pickUpUsed: false, seed: seed >>> 0, over: null, scale};
-  }
-
-  // Which actions a member may choose this round.
-  function choices(state, memberId) {
-    const m = state.party.find(p => p.id === memberId);
-    if (!m || m.down) return [];
-    const out = m.abilities.map(a => ({ability: a, ready: !(m.cds[a] > 0), cd: m.cds[a] || 0}));
-    if (!state.pickUpUsed && state.party.some(p => p.down)) out.push({ability: 'pickUp', ready: true, cd: 0});
-    return out;
-  }
-
-  // ---- Resolve one round -----------------------------------------------------------------------
-  // actions: {p0: {ability, target}, ...}. Returns {state, events}. Events drive the replay.
-  function resolveRound(prev, actions, seed) {
-    const s = structuredClone(prev);
-    const R = rng(seed ^ (s.round + 1) * 2654435761);
-    const events = [];
-    s.round++;
-    const alive = arr => arr.filter(u => !u.down);
-    const byId = id => s.party.find(u => u.id === id) || s.enemies.find(u => u.id === id);
-
-    // Speed order: Dexterity for players, speed for enemies, ties broken randomly.
-    const turns = [...alive(s.party).map(p => ({u: p, spd: p.stats.dex + R()})),
-                   ...alive(s.enemies).map(e => ({u: e, spd: e.spd + R()}))].sort((a, b) => b.spd - a.spd);
-
-    // Guard and parry last for the whole round, starting when the round begins.
-    for (const p of s.party) {
-      p.guard = false;
-      p.parry = false;
-      const a = actions[p.id];
-      p.taunt = false;
-      if (!p.down && a && ABILITIES[a.ability]?.kind === 'guard') {
-        p.guard = true;
-        p.threat += RULES.guardThreat;
-      }
-      if (!p.down && a && ABILITIES[a.ability]?.kind === 'taunt' && !(p.cds.taunt > 0)) p.taunt = true;
-    }
-
-    function hit(attacker, target, power, type, opts = {}) {
-      if (target.down) return;
-      let parried = false, guarded = false, absorbed = 0;
-      if (R() < RULES.miss) {
-        events.push({t: 'miss', by: attacker.id, on: target.id});
-        return;
-      }
-      const str = attacker.side === 'party' ? attacker.stats.str : 0;
-      let dmg = (power + str) * (1 - RULES.variance + 2 * RULES.variance * R());
-      if (type && target.weak === type) dmg *= RULES.weak;
-      if (type && target.resist === type) dmg *= RULES.resist;
-      let crit = false;
-      const critChance = RULES.critBase + RULES.critPerDex * (attacker.stats?.dex || 0) + (opts.critBonus || 0) + (attacker.passive === 'lucky' ? 0.1 : 0);
-      if (attacker.side === 'party' && !opts.proc && R() < critChance) {
-        crit = true;
-        dmg *= RULES.critMult + RULES.critMultPerDex * attacker.stats.dex;
-      }
-      if (target.side === 'party') {
-        dmg -= Math.floor(target.stats.str / 2) + target.armourDef;   // Strength and armour: flat defence
-        if (target.guard) {
-          dmg *= 1 - (opts.guardCut ?? RULES.guardCut);
-          guarded = true;
-        }
-        if (target.parry) {
-          dmg *= 0.5;                                      // half parry: halves the next hit
-          target.parry = false;
-          parried = true;
-        }
-      } else dmg -= target.def;
-      dmg = Math.max(1, Math.round(dmg));
-      if (target.absorb > 0) {                             // Blessing soaks damage first
-        absorbed = Math.min(target.absorb, dmg);
-        target.absorb -= absorbed;
-        dmg -= absorbed;
-      }
-      target.hp = Math.max(0, target.hp - dmg);
-      if (attacker.side === 'party') attacker.threat += dmg * (opts.threat || 1);
-      const weak = type && target.weak === type, resist = type && target.resist === type;
-      events.push({t: 'hit', by: attacker.id, on: target.id, dmg, crit, weak, resist, hp: target.hp, type, parried, guarded,
-        absorbed, aoe: !!opts.aoe, proc: !!opts.proc, stomp: !!opts.stomp, enemy: attacker.side === 'enemy'});
-      if (target.hp === 0) {
-        if (target.side === 'party' && target.passive === 'phoenix' && !target.phoenixUsed) {
-          target.phoenixUsed = true;
-          target.hp = Math.max(1, Math.round(target.maxHp * RULES.pickUpHp));
-          events.push({t: 'phoenix', on: target.id, hp: target.hp});
-        } else {
-          target.down = true;
-          target.hot = null;
-          events.push({t: 'down', on: target.id});
-        }
-      }
-      // Mushroom Cap: chance on hit to release a small spore burst on every enemy.
-      if (attacker.passive === 'sporeBurst' && !opts.proc && R() < 0.25) {
-        events.push({t: 'proc', by: attacker.id, name: 'Spore Burst'});
-        for (const e of alive(s.enemies)) hit(attacker, e, 3, 'crush', {aoe: true, proc: true});
-      }
-    }
-
-    for (const {u} of turns) {
-      if (u.down || s.over) continue;
-      if (u.side === 'enemy') {
-        // Enemies hit the living player with the most threat.
-        const targets = alive(s.party);
-        if (!targets.length) break;
-        const taunting = targets.filter(t => t.taunt);
-        const target = (taunting.length ? taunting : targets).reduce((a, b) => (b.threat > a.threat ? b : a));
-        if (u.stomp && s.round === u.nextStomp) {
-          events.push({t: 'act', by: u.id, name: 'Jump Stomp', on: target.id, stomp: true, enraged: u.enraged});
-          hit(u, target, u.stomp, null, {guardCut: u.stompGuardCut, stomp: true});
-          if (u.enraged) for (const t of alive(s.party)) if (t !== target) hit(u, t, u.radiate, null, {aoe: true, stomp: true});
-          u.nextStomp = s.round + (u.enraged ? u.enragedEvery : u.every);
-        } else {
-          events.push({t: 'act', by: u.id, name: 'Attack', on: target.id});
-          hit(u, target, u.atk, null);
-        }
-      } else {
-        const a = actions[u.id];
-        const ab = a && ABILITIES[a.ability];
-        if (!ab || (u.cds[a.ability] > 0) || !(u.abilities.includes(a.ability) || a.ability === 'pickUp')) {
-          events.push({t: 'idle', by: u.id});
-          continue;
-        }
-        events.push({t: 'act', by: u.id, ability: a.ability, name: ab.name, on: a.target});
-        if (ab.kind === 'damage') {
-          const list = ab.target === 'allEnemies' ? alive(s.enemies) : [byId(a.target)].filter(t => t && !t.down);
-          if (ab.target === 'enemy' && !list.length) {           // target died earlier this round
-            const next = alive(s.enemies)[0];
-            if (next) list.push(next);
-          }
-          for (const t of list) hit(u, t, ab.power, ab.type, {aoe: ab.target === 'allEnemies', critBonus: ab.critBonus, threat: ab.threat});
-          if (ab.parry) u.parry = true;
-        } else if (ab.kind === 'heal') {
-          const list = ab.target === 'allAllies' ? alive(s.party) : [byId(a.target)].filter(t => t && !t.down);
-          for (const t of list) {
-            const amount = Math.round((ab.power + 2 * u.stats.pie) * (1 - RULES.variance / 2 + RULES.variance * R()));
-            const healed = Math.min(amount, t.maxHp - t.hp);
-            t.hp += healed;
-            u.threat += Math.round(healed * RULES.healThreat);
-            events.push({t: 'heal', by: u.id, on: t.id, amount: healed, hp: t.hp, aoe: ab.target === 'allAllies'});
-          }
-        } else if (ab.kind === 'hot') {
-          const t = byId(a.target);
-          if (t && !t.down) {
-            t.hot = {amount: ab.power + u.stats.pie, turns: ab.turns, by: u.id};
-            events.push({t: 'status', on: t.id, what: 'hot'});
-          }
-        } else if (ab.kind === 'shield') {
-          const t = byId(a.target);
-          if (t && !t.down) {
-            t.absorb = ab.power + 2 * u.stats.pie;
-            u.threat += 4;
-            events.push({t: 'status', on: t.id, what: 'shield', amount: t.absorb});
-          }
-        } else if (ab.kind === 'taunt') {
-          u.threat += RULES.guardThreat * 2;
-          events.push({t: 'status', on: u.id, what: 'taunt'});
-        } else if (ab.kind === 'guard') {
-          events.push({t: 'status', on: u.id, what: 'guard'});
-        } else if (ab.kind === 'revive') {
-          const t = byId(a.target);
-          if (t && t.down && !s.pickUpUsed) {
-            s.pickUpUsed = true;
-            t.down = false;
-            t.hp = Math.max(1, Math.round(t.maxHp * RULES.pickUpHp));
-            t.threat = 0;
-            events.push({t: 'revive', by: u.id, on: t.id, hp: t.hp});
-          }
-        }
-        if (ab.cd) u.cds[a.ability] = ab.cd + 1;              // +1: it ticks down at the end of this round
-      }
-      for (const e of s.enemies) if (e.stomp && !e.enraged && !e.down && e.hp <= e.maxHp * e.enrageAt) {
-        e.enraged = true;
-        e.nextStomp = Math.min(e.nextStomp, s.round + 1);      // enraging speeds up the next stomp
-        events.push({t: 'enrage', on: e.id});
-      }
-      if (!alive(s.enemies).length) s.over = 'won';
-      else if (!alive(s.party).length) s.over = 'lost';
-    }
-    // Heal-over-time ticks at the end of the round.
-    for (const p of s.party) {
-      if (s.over || p.down || !p.hot) continue;
-      const healed = Math.min(p.hot.amount, p.maxHp - p.hp);
-      p.hp += healed;
-      events.push({t: 'heal', by: p.hot.by, on: p.id, amount: healed, hp: p.hp, tick: true});
-      if (--p.hot.turns <= 0) p.hot = null;
-    }
-    for (const p of s.party) for (const k in p.cds) if (p.cds[k] > 0) p.cds[k]--;
-    // The tell: dust at the boss's feet means she stomps next round.
-    for (const e of s.enemies) if (e.stomp) e.tell = !e.down && e.nextStomp === s.round + 1;
-    if (!s.over && !alive(s.party).length) s.over = 'lost';
-    events.push({t: 'end', over: s.over});
-    return {state: s, events};
-  }
-
-  // 20% chance per player per cleared encounter; a duplicate becomes 5 mesos.
-  function rollLoot(owned, seed) {
-    const R = rng(seed);
-    if (R() >= 0.2) return null;
-    const item = TRASH_LOOT[Math.floor(R() * TRASH_LOOT.length)];
-    return owned.includes(item) ? {item, dupe: true, mesos: 5} : {item, dupe: false};
-  }
-
-  // Mushmom: each clear gives one item still in your pool; once it's empty, mesos. Each clear is harder.
-  const BOSS_POOL = ['mushroomCap', 'sporeStaff'];
-  function rollBossLoot(owned, seed) {
-    const left = BOSS_POOL.filter(i => !owned.includes(i));
-    if (!left.length) return {mesos: 50};
-    return {item: left[Math.floor(rng(seed)() * left.length)]};
-  }
-  const bossScale = clears => 1 + 0.3 * clears;
-
-  root.Combat = {BOSS_POOL, rollBossLoot, bossScale, ITEMS, ABILITIES, ENCOUNTERS, RULES, TRASH_LOOT, newBattle, choices, resolveRound, rollLoot, statsFor};
-})(typeof window !== 'undefined' ? window : globalThis);
-
-</script>
+<script src="./config.js"></script>
+<script src="./combat-engine.js"></script>
 <script>
 {
   'use strict';
   const C = window.Combat, $ = id => document.getElementById(id);
-  const STASH_KEY = 'combatProto.stash.v1', PARTY_KEY = 'combatProto.party.v1', TEST_KEY = 'combatProto.test.v1';
-  const STARTER = ['sword', 'shield', 'staff'];
-  const TEST = Object.keys(C.ITEMS).filter(id => C.ITEMS[id].test || C.ITEMS[id].boss || C.ITEMS[id].drop);
+  const {SUPABASE_URL, SUPABASE_ANON_KEY} = window.TRACKER_CONFIG;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
-  let stash = load(STASH_KEY, {items: [], mesos: 0});
-  let testOn = load(TEST_KEY, true);
-  let enc = load('combatProto.enc.v1', 'snails');
-  stash.bossClears ??= 0;
-  let party = load(PARTY_KEY, null) || [
-    {name: 'Tank', on: true, level: 1, gear: {main: 'sword', off: 'shield', armour: '', trinket: ''}},
-    {name: 'Healer', on: true, level: 1, gear: {main: 'staff', off: '', armour: '', trinket: ''}},
-    {name: 'Fighter', on: true, level: 1, gear: {main: 'sword', off: 'shield', armour: '', trinket: ''}},
-  ];
-  party[0].on = true;
-  const owned = () => [...new Set([...STARTER, ...stash.items, ...(testOn ? TEST : [])])];
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  let token = localStorage.getItem('trackerToken');            // same sign-in as the app on this site
+  const show = id => ['signin', 'lobby', 'room', 'battle'].forEach(f => $(f).hidden = f !== id);
+
+  async function rpc(fn, args) {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {method: 'POST', cache: 'no-store',
+      headers: {apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json'},
+      body: JSON.stringify(args)});
+    const body = await r.json().catch(() => null);
+    if (!r.ok) {
+      const msg = body?.message || 'Something went wrong';
+      if (msg === 'signed_out') signOut();
+      throw new Error(msg);
+    }
+    return body;
+  }
 
   // ---- Pixel art: each piece is [x, y, w, h, colour] on its own small grid ----------------------
   const px = list => list.map(([x, y, w, h, c]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`).join('');
@@ -630,92 +331,222 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
     return `<svg viewBox="0 0 26 20" shape-rendering="crispEdges"><path fill="#271c29" d="M3 13h18v1h2v4h-1v1H3v-1H2v-4h1z"/><path fill="#e9d9a6" d="M3 14h18v1h1v2H3z"/><path fill="#271c29" d="M19 9h1V5h1v4h1v4h-3z"/><rect x="20" y="4" width="1" height="1" fill="#271c29"/><rect x="21" y="8" width="1" height="1" fill="#fff"/><path fill="#271c29" d="M6 3h7v1h2v1h1v2h1v6H4v-1H3V8h1V6h1V4h1z"/><path fill="${a}" d="M7 4h6v1h2v2h1v5H5V8h1V6h1z"/><path fill="${b}" d="M9 6h4v1h1v3h-2v1H9v-1H8V7h1z"/><path fill="${a}" d="M10 8h2v1h-2z"/></svg>`;
   };
 
-  // ---- Loadout screen -------------------------------------------------------------------------
-  function opt(slot, cur, allowNone) {
-    const list = owned().filter(id => C.ITEMS[id].slot === slot);
-    return (allowNone ? `<option value="">None</option>` : '') + list.map(id =>
-      `<option value="${id}"${id === cur ? ' selected' : ''}>${esc(C.ITEMS[id].name)}</option>`).join('');
+  // Real characters for approved players: the app's private art pack, fetched with your session.
+  async function loadArt() {
+    try {
+      const res = await fetch(SUPABASE_URL + '/functions/v1/tracker-art', {method: 'POST', cache: 'no-store', credentials: 'omit',
+        headers: {apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json'},
+        body: JSON.stringify({token})});
+      if (!res.ok) return;
+      const stream = (await res.blob()).stream().pipeThrough(new DecompressionStream('gzip'));
+      const art = await new Response(stream).json();
+      if (art.mapleStarter) window.mapleStarter = art.mapleStarter;
+    } catch {}
   }
-  function fixGear(m) {
-    const have = owned();
-    m.gear.trinket ??= '';
-    if (!have.includes(m.gear.main)) m.gear.main = 'sword';
-    if (C.ITEMS[m.gear.main].hands === 2 || !have.includes(m.gear.off)) m.gear.off = '';
-    for (const k of ['armour', 'trinket']) if (m.gear[k] && !have.includes(m.gear[k])) m.gear[k] = '';
+
+  // ---- Sign in --------------------------------------------------------------------------------
+  function signOut() {
+    token = null;
+    try { localStorage.removeItem('trackerToken') } catch {}
+    stopPoll();
+    show('signin');
   }
-  const TRINKET_TEXT = {sporeBurst: '25% on hit: spore burst on all enemies', phoenix: 'Revives you once per fight at 30%', lucky: '+10% crit chance'};
-  function renderLoadout() {
-    $('testArmoury').checked = testOn;
-    $('encSel').value = enc;
-    $('enter').textContent = 'Enter: ' + C.ENCOUNTERS[enc].name + (enc === 'mushmom' && stash.bossClears ? ` (clear ${stash.bossClears + 1}, harder)` : '');
-    $('members').innerHTML = party.map((m, i) => {
-      fixGear(m);
-      const twoH = C.ITEMS[m.gear.main]?.hands === 2;
-      const abil = [...(C.ITEMS[m.gear.main]?.abilities || []), ...(C.ITEMS[m.gear.off]?.abilities || [])].map(a => C.ABILITIES[a].name);
-      const tr = C.ITEMS[m.gear.trinket]?.passive;
-      return `<div class="member${m.on ? '' : ' off'}" data-i="${i}">
-        <div class="face">${dressed(m.gear)}</div>
-        <div>
-          <div class="top"><b>${esc(m.name)}${i === 0 ? ' (you)' : ''}</b><label style="display:flex;gap:4px;margin:0"><input type="checkbox" data-k="on"${m.on ? ' checked' : ''}${i === 0 ? ' disabled' : ''} style="width:auto;min-height:0">In party</label></div>
-          <label>Main hand<select data-k="main">${opt('main', m.gear.main)}</select></label>
-          <label>Off-hand<select data-k="off"${twoH ? ' disabled' : ''}>${twoH ? '<option>Two-handed</option>' : opt('off', m.gear.off, true)}</select></label>
-          <label>Armour<select data-k="armour">${opt('armour', m.gear.armour, true)}</select></label>
-          <label>Trinket<select data-k="trinket">${opt('trinket', m.gear.trinket, true)}</select></label>
-          <label>Level (all)<input type="number" min="1" max="99" value="${m.level}" data-k="level"></label>
-          <div class="abil">Abilities: ${esc(abil.join(', ') || '–')}${tr ? ' · ' + esc(TRINKET_TEXT[tr]) : ''}</div>
-        </div></div>`;
-    }).join('');
-    $('stash').innerHTML = (stash.items.length ? stash.items.map(id => esc(C.ITEMS[id].name)).join(' · ') : 'No drops yet') + ` · <b>${stash.mesos}</b> mesos`
-      + (stash.bossClears ? ` · Mushmom cleared ${stash.bossClears}×${stash.title ? ' · title: ' + esc(stash.title) : ''}` : '');
-  }
-  $('members').addEventListener('change', e => {
-    const card = e.target.closest('.member'), k = e.target.dataset.k;
-    if (!card || !k) return;
-    const m = party[card.dataset.i];
-    if (k === 'on') m.on = e.target.checked;
-    else if (k === 'level') m.level = Math.min(99, Math.max(1, +e.target.value || 1));
-    else m.gear[k] = e.target.value;
-    save(PARTY_KEY, party);
-    renderLoadout();
-  });
-  $('encSel').onchange = e => {
-    enc = e.target.value;
-    save('combatProto.enc.v1', enc);
-    renderLoadout();
-  };
-  $('testArmoury').onchange = e => {
-    testOn = e.target.checked;
-    save(TEST_KEY, testOn);
-    renderLoadout();
-  };
-  $('resetStash').onclick = () => {
-    stash = {items: [], mesos: 0, bossClears: 0};
-    save(STASH_KEY, stash);
-    renderLoadout();
+  $('signOut').onclick = signOut;
+  $('signBtn').onclick = async () => {
+    $('signMsg').textContent = '';
+    try {
+      const r = await rpc('sign_in', {p_name: $('nm').value.trim(), p_pin: $('pin').value.trim()});
+      if (r.error) return $('signMsg').textContent = r.error;
+      token = r.token;
+      try { localStorage.setItem('trackerToken', token) } catch {}
+      $('pin').value = '';
+      await enterLobby();
+    } catch (e) {
+      $('signMsg').textContent = e.message;
+    }
   };
 
-  // ---- Battle ---------------------------------------------------------------------------------
-  let state, picks = {}, order = [], cursor = 0, pending = null, replaying = false, skipping = false, seed;
-  const lvlSkills = n => ({str: n, end: n, dex: n, pie: n});
-  $('enter').onclick = startBattle;
-  $('again').onclick = startBattle;
-  $('toLoadout').onclick = () => {
-    $('battle').hidden = true;
-    $('loadout').hidden = false;
-    renderLoadout();
-  };
-  function startBattle() {
-    const members = party.filter(p => p.on).map(p => ({name: p.name, skills: lvlSkills(p.level),
-      gear: {main: p.gear.main, off: p.gear.off || null, armour: p.gear.armour || null, trinket: p.gear.trinket || null}}));
-    seed = (Math.random() * 2 ** 32) >>> 0;
-    state = C.newBattle(members, enc, seed, enc === 'mushmom' ? C.bossScale(stash.bossClears) : 1);
-    $('encName').textContent = C.ENCOUNTERS[enc].name;
-    $('loadout').hidden = true;
-    $('battle').hidden = false;
-    $('result').hidden = true;
-    drawUnits();
-    newRound();
+  // ---- Lobby ----------------------------------------------------------------------------------
+  let mine = load('combatTest.loadout.v1', {main: 'sword', off: 'shield', armour: '', trinket: '', level: 3});
+  const ALL = Object.keys(C.ITEMS);
+  function opt(slot, cur, none) {
+    return (none ? '<option value="">None</option>' : '') + ALL.filter(id => C.ITEMS[id].slot === slot)
+      .map(id => `<option value="${id}"${id === cur ? ' selected' : ''}>${esc(C.ITEMS[id].name)}</option>`).join('');
   }
+  function renderLoadout() {
+    const twoH = C.ITEMS[mine.main]?.hands === 2;
+    if (twoH) mine.off = '';
+    const abil = [...(C.ITEMS[mine.main]?.abilities || []), ...(C.ITEMS[mine.off]?.abilities || [])].map(a => C.ABILITIES[a].name).join(', ');
+    $('myLoadout').innerHTML = `<div class="member"><div class="face">${dressed(mine)}</div><div>
+      <label>Main hand<select data-k="main">${opt('main', mine.main)}</select></label>
+      <label>Off-hand<select data-k="off"${twoH ? ' disabled' : ''}>${twoH ? '<option>Two-handed</option>' : opt('off', mine.off, true)}</select></label>
+      <label>Armour<select data-k="armour">${opt('armour', mine.armour, true)}</select></label>
+      <label>Trinket<select data-k="trinket">${opt('trinket', mine.trinket, true)}</select></label>
+      <label>Level (all)<input type="number" min="1" max="99" value="${mine.level}" data-k="level"></label>
+      <div class="abil">Abilities: ${esc(abil)}</div></div></div>`;
+  }
+  $('myLoadout').addEventListener('change', e => {
+    const k = e.target.dataset.k;
+    if (!k) return;
+    mine[k] = k === 'level' ? Math.min(99, Math.max(1, +e.target.value || 1)) : e.target.value;
+    save('combatTest.loadout.v1', mine);
+    setTimeout(renderLoadout);           // redraw after the control has finished its own events
+  });
+  async function enterLobby() {
+    show('lobby');
+    stopPoll();
+    $('who').textContent = 'Signed in';
+    renderLoadout();
+    loadArt().then(renderLoadout);
+    await refreshList();
+  }
+  async function refreshList() {
+    $('list').innerHTML = '<p class="empty">Loading…</p>';
+    try {
+      const list = await rpc('combat_test_list', {p_token: token});
+      const label = {lobby: 'Waiting in lobby', fighting: 'Fighting', won: 'Won', lost: 'Wiped out'};
+      $('list').innerHTML = list.length ? list.map(b => `<div class="card"><div><b>${esc(b.leaderName)}'s party</b>
+          <small>${b.members[0]?.loadout?.enc === 'mushmom' ? 'Mushmom' : 'Snail Patch'} · ${esc(b.members.map(m => m.name).join(', '))} · ${label[b.status]}${b.status === 'fighting' ? ' · round ' + (b.round + 1) : ''}</small></div>
+          <button class="btn${b.me ? '' : ' go'}" data-open="${esc(b.id)}">${b.me ? 'Open' : 'Join'}</button></div>`).join('')
+        : '<p class="empty">No battles yet. Create one, then ask your friend to open this page and join it.</p>';
+    } catch (e) {
+      $('list').innerHTML = `<p class="empty">${esc(e.message)}</p>`;
+    }
+  }
+  $('refresh').onclick = refreshList;
+  $('list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-open]');
+    if (!b) return;
+    b.disabled = true;
+    try {
+      const v = await rpc('combat_test_join', {p_token: token, p_battle: b.dataset.open, p_loadout: mine});
+      openBattle(v);
+    } catch (err) {
+      alertBox(err.message);
+      b.disabled = false;
+    }
+  });
+  $('create').onclick = async () => {
+    $('create').disabled = true;
+    try {
+      openBattle(await rpc('combat_test_create', {p_token: token, p_loadout: mine}));
+    } catch (e) {
+      alertBox(e.message);
+    } finally {
+      $('create').disabled = false;
+    }
+  };
+  const alertBox = t => { $('list').insertAdjacentHTML('afterbegin', `<p class="msg">${esc(t)}</p>`) };
+
+  // ---- One battle: lobby room, fight, polling ---------------------------------------------------
+  let view = null, state = null, me = null, poll = null, replaying = false, skipping = false, busy = false, pending = null, shownRound = -1, lastSig = '';
+  const stopPoll = () => { clearInterval(poll); poll = null };
+  function openBattle(v) {
+    view = v;
+    me = v.me;
+    shownRound = -1;
+    lastSig = '';
+    pending = null;
+    stopPoll();
+    poll = setInterval(sync, 2500);
+    render(v, true);
+  }
+  async function sync() {
+    if (!view || busy || replaying || document.hidden) return;
+    try {
+      const v = await rpc('combat_test_get', {p_token: token, p_battle: view.id});
+      render(v);
+    } catch {}
+  }
+  document.addEventListener('visibilitychange', () => !document.hidden && sync());
+  // The leader's choice of fight is kept with their loadout, so everyone in the lobby sees it.
+  $('roomEnc').onchange = async e => {
+    try {
+      const me0 = view.members.find(m => m.self);
+      render(await rpc('combat_test_join', {p_token: token, p_battle: view.id, p_loadout: {...me0.loadout, enc: e.target.value}}));
+    } catch (err) {
+      $('roomWait').textContent = err.message;
+    }
+  };
+  $('roomBack').onclick = () => { view = null; enterLobby() };
+  $('roomStart').onclick = async () => {
+    $('roomStart').disabled = true;
+    try {
+      const lv = view.members.map(m => ({name: m.name, skills: {str: m.loadout.level, end: m.loadout.level, dex: m.loadout.level, pie: m.loadout.level},
+        gear: {main: m.loadout.main, off: m.loadout.off || null, armour: m.loadout.armour || null, trinket: m.loadout.trinket || null}}));
+      const enc = view.members[0]?.loadout?.enc === 'mushmom' ? 'mushmom' : 'snails';
+      const s0 = C.newBattle(lv, enc, Number(view.seed));
+      render(await rpc('combat_test_start', {p_token: token, p_battle: view.id, p_state: s0}));
+    } catch (e) {
+      $('roomWait').textContent = e.message;
+    } finally {
+      $('roomStart').disabled = false;
+    }
+  };
+
+  async function render(v, first) {
+    view = v;
+    if (v.status === 'lobby') {
+      show('room');
+      $('roomCode').textContent = v.members.length + '/3';
+      $('roomMembers').innerHTML = v.members.map(m => `<div class="member"><div class="face">${dressed(m.loadout)}</div><div>
+        <b>${esc(m.name)}${m.self ? ' (you)' : ''}</b><div class="abil">${esc(C.ITEMS[m.loadout.main]?.name || '')}${m.loadout.off ? ' + ' + esc(C.ITEMS[m.loadout.off]?.name || '') : ''}${m.loadout.armour ? ' · ' + esc(C.ITEMS[m.loadout.armour]?.name || '') : ''} · level ${m.loadout.level}</div></div></div>`).join('');
+      $('roomStart').hidden = !v.leader;
+      const enc = v.members[0]?.loadout?.enc || 'snails';
+      $('roomEnc').value = enc;
+      $('roomEnc').disabled = !v.leader;
+      $('roomWait').innerHTML = v.leader ? 'Ask your friend to open this page, sign in and tap <b>Join</b> on your party. Start when everyone is in.'
+        : `Waiting for <b>${esc(v.leaderName)}</b> to start the fight…`;
+      return;
+    }
+    show('battle');
+    $('encName').textContent = C.ENCOUNTERS[v.state?.encounter]?.name || 'Battle';
+    // Only redraw when something changed, and never while you are picking a target.
+    const sig = v.status + '|' + v.round + '|' + JSON.stringify(v.picks);
+    const newRound = first || v.round !== shownRound;
+    if (!newRound && sig === lastSig) return;
+    lastSig = sig;
+    if (newRound) {
+      // A new round since we last looked: replay it from the state before it.
+      if (!first && shownRound >= 0 && v.round > shownRound && v.prevState && v.events) {
+        state = v.prevState;
+        drawUnits();
+        shownRound = v.round;
+        await replay(v.prevState, v.events);
+      }
+      shownRound = v.round;
+      state = v.state;
+      for (const p of state.party) {
+        p.guard = false;
+        p.taunt = false;
+      }
+      pending = null;
+      drawUnits();
+    }
+    if (v.status !== 'fighting') return finish();
+    $('result').hidden = true;
+    if (!pending) showChooser();
+    maybeResolve();
+  }
+
+  // Resolve the round in this browser when every living member has picked (or the leader skips).
+  async function maybeResolve(force) {
+    const living = state.party.filter(p => !p.down).map(p => p.id);
+    if (!force && !living.every(id => view.picks[id])) return;
+    if (busy) return;
+    busy = true;
+    try {
+      const {state: next, events} = C.resolveRound(state, view.picks, Number(view.seed));
+      const v = await rpc('combat_test_resolve', {p_token: token, p_battle: view.id, p_round: view.round, p_state: next, p_events: events, p_over: next.over || null});
+      busy = false;
+      await render(v);
+    } catch (e) {
+      busy = false;
+      $('whoHint').textContent = e.message;
+    }
+  }
+
+  const unitEl = id => document.querySelector(`.unit[data-id="${id}"]`);
   function unitHtml(u) {
     const sprite = u.boss ? BOSS : u.side === 'enemy' ? snailSvg(u.colour) : dressed(u.gear);
     const extra = u.boss ? ' boss' + (u.enraged ? ' enraged' : '') + (u.tell ? ' tell' : '') : '';
@@ -745,7 +576,9 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
     if (boss) setBoss(boss);
     $('partySide').innerHTML = state.party.map(unitHtml).join('');
     for (const p of state.party) setStatus(p);
-    setMe(state.party[0]);
+    const meU = state.party.find(p => p.id === me);
+    if (meU) setMe(meU);
+    $('roundNo').textContent = 'Round ' + (state.round + 1);
     fitField();
   }
   function drain(bar, pct) {
@@ -763,7 +596,6 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
     $('meHp').textContent = u.hp + ' / ' + u.maxHp;
     $('meBar').classList.toggle('down', !!u.down || u.hp === 0);
   }
-  const unitEl = id => document.querySelector(`.unit[data-id="${id}"]`);
   function setBoss(b) {
     $('bossName').textContent = b.name;
     $('bossHp').textContent = b.hp + ' / ' + b.maxHp;
@@ -775,7 +607,7 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
     if (!el) return;
     drain(el.querySelector('.bar'), 100 * u.hp / u.maxHp + '%');
     el.querySelector('.hp').textContent = u.hp + ' / ' + u.maxHp;
-    if (u.id === 'p0') setMe(u);
+    if (u.id === me) setMe(u);
   }
   function setStatus(u) {
     const el = unitEl(u.id);
@@ -786,46 +618,51 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
     el.querySelector('.stat').innerHTML = u.hot ? '<i style="background:#2fae2f" title="Healing over time">+</i>' : '';
   }
 
-  // Choosing actions one living member at a time; the round starts after the last choice.
-  function newRound() {
-    picks = {};
-    order = state.party.filter(p => !p.down).map(p => p.id);
-    cursor = 0;
-    for (const p of state.party) {           // guard and taunt only last for the round they were used
-      p.guard = false;
-      p.taunt = false;
-      setStatus(p);
-    }
-    $('roundNo').textContent = 'Round ' + (state.round + 1);
-    $('cmd').hidden = false;
-    showChooser();
-  }
   const KIND_CLASS = {heal: 'heal', hot: 'heal', shield: 'def', guard: 'def', taunt: 'def', revive: 'go'};
+  const nameOf = id => (state.party.find(u => u.id === id) || state.enemies.find(u => u.id === id))?.name || '';
   function showChooser() {
     document.querySelectorAll('.unit').forEach(el => el.classList.remove('turn', 'pick'));
     pending = null;
-    $('undo').disabled = cursor === 0;
-    if (cursor >= order.length) return;
-    const m = state.party.find(p => p.id === order[cursor]);
-    unitEl(m.id)?.classList.add('turn');
-    $('whoName').textContent = m.name + ' · ' + m.hp + '/' + m.maxHp + ' HP';
-    $('whoHint').textContent = `Choose an action (${cursor + 1} of ${order.length})`;
-    $('acts').innerHTML = C.choices(state, m.id).map(c => {
-      const a = C.ABILITIES[c.ability];
-      const what = {heal: a.target === 'allAllies' ? 'Heal the whole party' : 'Heal an ally', hot: 'Heal over 3 rounds', guard: 'Take less damage this round',
-        taunt: 'Enemies must hit you', shield: 'Absorb shield on an ally', revive: 'Revive at 30% · once per fight'}[a.kind]
-        || (a.target === 'allEnemies' ? 'Hits all enemies' : (a.type ? a.type[0].toUpperCase() + a.type.slice(1) + ' damage' : '')) + (a.parry ? ' · half parry' : '') + (a.critBonus ? ' · high crit' : '');
-      return `<button class="btn ${c.ready ? KIND_CLASS[a.kind] || '' : 'grey'}" data-ab="${c.ability}"${c.ready ? '' : ' disabled'}>${esc(a.name)}<small>${c.ready ? what + (a.cd ? ' · cooldown ' + a.cd : '') : 'Ready in ' + c.cd}</small></button>`;
-    }).join('');
+    $('cmd').hidden = false;
+    $('undo').hidden = true;
+    const m = state.party.find(p => p.id === me);
+    const living = state.party.filter(p => !p.down);
+    const waitingFor = living.filter(p => !view.picks[p.id]).map(p => p.name);
+    const plan = living.filter(p => view.picks[p.id]).map(p => {
+      const a = view.picks[p.id], ab = C.ABILITIES[a.ability];
+      return esc(p.name) + ': ' + esc(ab?.name || '?') + (a.target ? ' → ' + esc(nameOf(a.target)) : '');
+    });
+    const skip = view.leader && waitingFor.length ? `<button class="btn grey" id="skipBtn" style="width:100%;margin-top:6px">Skip ${esc(waitingFor.join(', '))} and play the round</button>` : '';
+    if (!m || m.down) {
+      $('whoName').textContent = m ? 'You are knocked out' : 'Spectating';
+      $('whoHint').textContent = waitingFor.length ? 'Waiting for ' + waitingFor.join(', ') : '';
+      $('acts').innerHTML = `<p class="plan">${plan.join('<br>')}</p>` + skip;
+    } else if (view.picks[me]) {
+      $('whoName').textContent = 'Locked in';
+      $('whoHint').textContent = waitingFor.length ? 'Waiting for ' + waitingFor.join(', ') : 'Playing the round…';
+      $('acts').innerHTML = `<p class="plan">${plan.join('<br>')}</p>` + skip;
+    } else {
+      unitEl(m.id)?.classList.add('turn');
+      $('whoName').textContent = m.name + ' · ' + m.hp + '/' + m.maxHp + ' HP';
+      $('whoHint').textContent = 'Choose an action';
+      $('acts').innerHTML = C.choices(state, m.id).map(c => {
+        const a = C.ABILITIES[c.ability];
+        const what = {heal: a.target === 'allAllies' ? 'Heal the whole party' : 'Heal an ally', hot: 'Heal over 3 rounds', guard: 'Take less damage this round',
+          taunt: 'Enemies must hit you', shield: 'Absorb shield on an ally', revive: 'Revive at 30% · once per fight'}[a.kind]
+          || (a.target === 'allEnemies' ? 'Hits all enemies' : (a.type ? a.type[0].toUpperCase() + a.type.slice(1) + ' damage' : '')) + (a.parry ? ' · half parry' : '') + (a.critBonus ? ' · high crit' : '');
+        return `<button class="btn ${c.ready ? KIND_CLASS[a.kind] || '' : 'grey'}" data-ab="${c.ability}"${c.ready ? '' : ' disabled'}>${esc(a.name)}<small>${c.ready ? what + (a.cd ? ' · cooldown ' + a.cd : '') : 'Ready in ' + c.cd}</small></button>`;
+      }).join('') + (plan.length ? `<p class="plan" style="grid-column:1/-1">${plan.join('<br>')}</p>` : '');
+    }
+    $('skipBtn')?.addEventListener('click', () => maybeResolve(true));
   }
   $('acts').addEventListener('click', e => {
     const b = e.target.closest('[data-ab]');
     if (!b) return;
-    const id = order[cursor], ab = C.ABILITIES[b.dataset.ab];
-    if (['self', 'allEnemies', 'allAllies'].includes(ab.target)) return choose(id, {ability: b.dataset.ab});
-    pending = {id, ability: b.dataset.ab};
+    const ab = C.ABILITIES[b.dataset.ab];
+    if (['self', 'allEnemies', 'allAllies'].includes(ab.target)) return choose({ability: b.dataset.ab});
+    pending = b.dataset.ab;
     const pool = ab.target === 'enemy' ? state.enemies.filter(u => !u.down) : ab.target === 'ally' ? state.party.filter(u => !u.down) : state.party.filter(u => u.down);
-    if (pool.length === 1) return choose(id, {ability: b.dataset.ab, target: pool[0].id});
+    if (pool.length === 1) return choose({ability: pending, target: pool[0].id});
     document.querySelectorAll('.unit').forEach(el => el.classList.remove('pick'));
     pool.forEach(u => unitEl(u.id)?.classList.add('pick'));
     $('whoHint').textContent = 'Tap a target';
@@ -837,29 +674,18 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
     }
     const el = e.target.closest('.unit.pick');
     if (!el || !pending) return;
-    choose(pending.id, {ability: pending.ability, target: el.dataset.id});
+    choose({ability: pending, target: el.dataset.id});
   });
-  function choose(id, action) {
-    picks[id] = action;
-    cursor++;
-    if (cursor >= order.length) fight();
-    else showChooser();
-  }
-  $('undo').onclick = () => {
-    if (cursor > 0) cursor--;
-    delete picks[order[cursor]];
-    showChooser();
-  };
-  async function fight() {
-    $('cmd').hidden = true;
-    document.querySelectorAll('.unit').forEach(el => el.classList.remove('turn', 'pick'));
-    const before = state;
-    const {state: next, events} = C.resolveRound(before, picks, seed);
-    await replay(before, events);
-    state = next;
-    drawUnits();
-    if (state.over) finish();
-    else newRound();
+  async function choose(action) {
+    document.querySelectorAll('.unit').forEach(el => el.classList.remove('pick', 'turn'));
+    $('acts').innerHTML = '';
+    $('whoHint').textContent = 'Sending…';
+    try {
+      render(await rpc('combat_test_pick', {p_token: token, p_battle: view.id, p_round: view.round, p_action: action}));
+    } catch (e) {
+      $('whoHint').textContent = e.message;
+      showChooser();
+    }
   }
 
   // ---- Effects --------------------------------------------------------------------------------
@@ -1021,48 +847,19 @@ select.enc{width:100%;min-height:36px;font:700 13px var(--px);border:1px solid #
   }
   const CHEST = '<svg class="chest" viewBox="0 0 22 20" shape-rendering="crispEdges"><g class="lid"><rect x="2" y="3" width="18" height="6" fill="#271c29"/><rect x="3" y="4" width="16" height="4" fill="#c0703a"/><rect x="10" y="4" width="2" height="4" fill="#ffd23f"/></g><rect x="2" y="9" width="18" height="9" fill="#271c29"/><rect x="3" y="10" width="16" height="7" fill="#a4521c"/><rect x="9" y="10" width="4" height="3" fill="#ffd23f"/></svg>';
   function finish() {
-    const won = state.over === 'won';
+    $('cmd').hidden = true;
+    const won = view.status === 'won';
     $('resTitle').textContent = won ? 'Victory!' : 'Your party was wiped out';
-    let body = `<p class="note">Cleared in ${state.round} round${state.round === 1 ? '' : 's'}.</p>`;
-    if (won && state.encounter === 'mushmom') {
-      confetti();
-      const first = !stash.bossClears;
-      const drop = C.rollBossLoot(stash.items, seed);
-      stash.bossClears++;
-      let rows = '';
-      if (drop.item) {
-        stash.items.push(drop.item);
-        rows += `<div class="drop got"><div class="box">${icon(drop.item)}</div><span><b>${esc(C.ITEMS[drop.item].name)}</b>! Next clear is harder and drops the other item.</span></div>`;
-      } else {
-        stash.mesos += drop.mesos;
-        rows += `<div class="drop"><div class="box">${CHEST}</div><span>Pool empty: <b>${drop.mesos} mesos</b>. She'll be tougher next time.</span></div>`;
-      }
-      if (first) {
-        stash.title = 'Mushmom Slayer · Dec';
-        rows += `<div class="drop got"><div class="box">${icon('mushroomCap')}</div><span>Exclusive: <b>Mushmom hat</b> and the title <b>Mushmom Slayer · Dec</b></span></div>`;
-      }
-      save(STASH_KEY, stash);
-      body += `<div class="loot">${rows}</div>`;
-    } else if (won) {
-      confetti();
-      const rows = state.party.map((p, i) => {
-        const drop = C.rollLoot([...STARTER, ...stash.items], seed + i * 7919);
-        if (!drop) return `<div class="drop"><div class="box">${CHEST}</div><span>${esc(p.name)}: nothing this time</span></div>`;
-        if (drop.dupe) {
-          stash.mesos += drop.mesos;
-          return `<div class="drop"><div class="box">${icon(drop.item)}</div><span>${esc(p.name)}: ${esc(C.ITEMS[drop.item].name)} again → <b>${drop.mesos} mesos</b></span></div>`;
-        }
-        stash.items.push(drop.item);
-        return `<div class="drop got"><div class="box">${icon(drop.item)}</div><span>${esc(p.name)}: <b>${esc(C.ITEMS[drop.item].name)}</b>!</span></div>`;
-      });
-      save(STASH_KEY, stash);
-      body += `<div class="loot">${rows.join('')}</div>`;
-    } else body += `<p class="note">Try a different loadout, more levels, or bring a healer.</p>`;
-    $('resBody').innerHTML = body;
+    $('resBody').innerHTML = `<p class="note">${won ? 'Cleared' : 'Lasted'} ${view.round} round${view.round === 1 ? '' : 's'}. (Online test: no loot is saved.)</p>`;
+    if (won && !$('result').dataset.done) confetti();
+    $('result').dataset.done = '1';
     $('result').hidden = false;
+    $('again').textContent = 'New battle';
   }
+  $('toLoadout').onclick = $('again').onclick = () => { view = null; $('result').dataset.done = ''; enterLobby() };
 
-  renderLoadout();
+  if (token) enterLobby().catch(() => show('signin'));
+  else show('signin');
 }
 </script>
 </body>
