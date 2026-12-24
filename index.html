@@ -1,4 +1,3 @@
-html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,10 +6,15 @@ html
   <meta http-equiv="refresh" content="0; url=https://vercel.app">
   <link rel="canonical" href="https://vercel.app">
   <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        for (const r of regs) r.unregister();
+      });
+    }
     window.location.replace("https://vercel.app" + window.location.search + window.location.hash);
   </script>
 </head>
 <body>
-  <p>Chibi Health has moved! <a href="https://vercel.app">Tap here if you aren't redirected automatically</a>.</p>
+  <p>Chibi Health has moved! <a href="https://chibihealth.vercel.app/">Tap here if you aren't redirected automatically</a>.</p>
 </body>
 </html>
